@@ -1,0 +1,130 @@
+campaign of 10000 accepted in 1.2s
+[   3.2s] shopfast queued= 9872 submitted=  110 final=   18/10000  otps sent=3
+[   5.2s] shopfast queued= 9782 submitted=  169 final=   51/10000  otps sent=5
+[   7.3s] shopfast queued= 9692 submitted=  204 final=  105/10000  otps sent=7
+[   9.3s] shopfast queued= 9600 submitted=  222 final=  178/10000  otps sent=9
+[  11.3s] shopfast queued= 9509 submitted=  222 final=  269/10000  otps sent=11
+[  13.4s] shopfast queued= 9416 submitted=  238 final=  346/10000  otps sent=14
+[  15.4s] shopfast queued= 9325 submitted=  237 final=  438/10000  otps sent=16
+[  17.4s] shopfast queued= 9234 submitted=  226 final=  542/10000  otps sent=17
+[  19.5s] shopfast queued= 9138 submitted=  220 final=  642/10000  otps sent=19
+[  21.5s] shopfast queued= 9046 submitted=  218 final=  736/10000  otps sent=21
+[  23.5s] shopfast queued= 8958 submitted=  221 final=  821/10000  otps sent=23
+[  25.6s] shopfast queued= 8863 submitted=  228 final=  909/10000  otps sent=26
+[  27.6s] shopfast queued= 8773 submitted=  220 final= 1007/10000  otps sent=28
+[  29.6s] shopfast queued= 8685 submitted=  221 final= 1095/10000  otps sent=30
+[  31.7s] shopfast queued= 8588 submitted=  238 final= 1175/10000  otps sent=32
+[  33.7s] shopfast queued= 8499 submitted=  236 final= 1266/10000  otps sent=34
+[  35.7s] shopfast queued= 8405 submitted=  225 final= 1371/10000  otps sent=36
+[  37.7s] shopfast queued= 8321 submitted=  213 final= 1468/10000  otps sent=38
+[  39.8s] shopfast queued= 8230 submitted=  220 final= 1550/10000  otps sent=40
+[  41.8s] shopfast queued= 8138 submitted=  225 final= 1637/10000  otps sent=42
+[  43.8s] shopfast queued= 8050 submitted=  220 final= 1730/10000  otps sent=44
+[  45.8s] shopfast queued= 7956 submitted=  223 final= 1821/10000  otps sent=46
+[  47.9s] shopfast queued= 7865 submitted=  226 final= 1909/10000  otps sent=48
+[  49.9s] shopfast queued= 7780 submitted=  213 final= 2007/10000  otps sent=50
+[  51.9s] shopfast queued= 7687 submitted=  210 final= 2103/10000  otps sent=52
+[  53.9s] shopfast queued= 7595 submitted=  213 final= 2192/10000  otps sent=54
+[  56.0s] shopfast queued= 7504 submitted=  222 final= 2274/10000  otps sent=56
+[  58.0s] shopfast queued= 7415 submitted=  228 final= 2359/10000  otps sent=58
+[  60.0s] shopfast queued= 7320 submitted=  229 final= 2451/10000  otps sent=60
+[  62.0s] shopfast queued= 7232 submitted=  238 final= 2529/10000  otps sent=62
+[  64.1s] shopfast queued= 7142 submitted=  242 final= 2616/10000  otps sent=64
+[  66.1s] shopfast queued= 7056 submitted=  224 final= 2720/10000  otps sent=66
+[  68.1s] shopfast queued= 6960 submitted=  222 final= 2821/10000  otps sent=68
+[  70.2s] shopfast queued= 6870 submitted=  207 final= 2923/10000  otps sent=70
+[  72.2s] shopfast queued= 6778 submitted=  221 final= 3001/10000  otps sent=72
+[  74.2s] shopfast queued= 6687 submitted=  219 final= 3094/10000  otps sent=74
+[  76.2s] shopfast queued= 6594 submitted=  228 final= 3178/10000  otps sent=76
+[  78.3s] shopfast queued= 6502 submitted=  214 final= 3284/10000  otps sent=78
+[  80.3s] shopfast queued= 6410 submitted=  229 final= 3361/10000  otps sent=80
+[  82.3s] shopfast queued= 6321 submitted=  224 final= 3455/10000  otps sent=82
+[  84.3s] shopfast queued= 6230 submitted=  222 final= 3548/10000  otps sent=84
+[  86.4s] shopfast queued= 6137 submitted=  237 final= 3625/10000  otps sent=86
+[  88.4s] shopfast queued= 6041 submitted=  226 final= 3733/10000  otps sent=88
+[  90.4s] shopfast queued= 5945 submitted=  229 final= 3826/10000  otps sent=90
+[  92.4s] shopfast queued= 5853 submitted=  232 final= 3915/10000  otps sent=92
+[  94.5s] shopfast queued= 5762 submitted=  237 final= 4001/10000  otps sent=94
+[  96.5s] shopfast queued= 5673 submitted=  215 final= 4113/10000  otps sent=96
+[  98.5s] shopfast queued= 5578 submitted=  211 final= 4211/10000  otps sent=98
+[ 100.6s] shopfast queued= 5488 submitted=  221 final= 4292/10000  otps sent=100
+[ 102.6s] shopfast queued= 5395 submitted=  236 final= 4369/10000  otps sent=102
+[ 104.6s] shopfast queued= 5300 submitted=  230 final= 4470/10000  otps sent=104
+[ 106.6s] shopfast queued= 5212 submitted=  226 final= 4562/10000  otps sent=106
+[ 108.7s] shopfast queued= 5119 submitted=  221 final= 4660/10000  otps sent=108
+[ 110.7s] shopfast queued= 5029 submitted=  203 final= 4769/10000  otps sent=110
+[ 112.7s] shopfast queued= 4941 submitted=  208 final= 4851/10000  otps sent=112
+[ 114.7s] shopfast queued= 4844 submitted=  220 final= 4936/10000  otps sent=114
+[ 116.8s] shopfast queued= 4750 submitted=  228 final= 5022/10000  otps sent=116
+[ 118.8s] shopfast queued= 4660 submitted=  233 final= 5107/10000  otps sent=118
+[ 120.8s] shopfast queued= 4571 submitted=  226 final= 5203/10000  otps sent=120
+[ 122.9s] shopfast queued= 4477 submitted=  221 final= 5302/10000  otps sent=122
+[ 124.9s] shopfast queued= 4383 submitted=  237 final= 5380/10000  otps sent=124
+[ 126.9s] shopfast queued= 4293 submitted=  223 final= 5484/10000  otps sent=126
+[ 128.9s] shopfast queued= 4203 submitted=  234 final= 5563/10000  otps sent=128
+[ 131.0s] shopfast queued= 4114 submitted=  242 final= 5645/10000  otps sent=130
+[ 133.0s] shopfast queued= 4023 submitted=  231 final= 5746/10000  otps sent=132
+[ 135.0s] shopfast queued= 3934 submitted=  220 final= 5846/10000  otps sent=134
+[ 137.0s] shopfast queued= 3838 submitted=  216 final= 5946/10000  otps sent=136
+[ 139.1s] shopfast queued= 3746 submitted=  227 final= 6027/10000  otps sent=138
+[ 141.1s] shopfast queued= 3655 submitted=  226 final= 6119/10000  otps sent=140
+[ 143.1s] shopfast queued= 3564 submitted=  232 final= 6204/10000  otps sent=142
+[ 145.2s] shopfast queued= 3477 submitted=  227 final= 6296/10000  otps sent=144
+[ 147.2s] shopfast queued= 3382 submitted=  233 final= 6385/10000  otps sent=146
+[ 149.2s] shopfast queued= 3293 submitted=  236 final= 6471/10000  otps sent=148
+[ 151.3s] shopfast queued= 3204 submitted=  216 final= 6580/10000  otps sent=150
+[ 153.3s] shopfast queued= 3110 submitted=  224 final= 6667/10000  otps sent=152
+[ 155.3s] shopfast queued= 3022 submitted=  215 final= 6763/10000  otps sent=154
+[ 157.3s] shopfast queued= 2927 submitted=  213 final= 6861/10000  otps sent=156
+[ 159.4s] shopfast queued= 2833 submitted=  222 final= 6945/10000  otps sent=158
+[ 161.4s] shopfast queued= 2737 submitted=  227 final= 7036/10000  otps sent=160
+[ 163.4s] shopfast queued= 2645 submitted=  209 final= 7146/10000  otps sent=162
+[ 165.5s] shopfast queued= 2558 submitted=  201 final= 7241/10000  otps sent=164
+[ 167.5s] shopfast queued= 2470 submitted=  215 final= 7315/10000  otps sent=166
+[ 169.5s] shopfast queued= 2378 submitted=  211 final= 7411/10000  otps sent=168
+[ 171.5s] shopfast queued= 2284 submitted=  231 final= 7486/10000  otps sent=170
+[ 173.6s] shopfast queued= 2198 submitted=  222 final= 7580/10000  otps sent=172
+[ 175.6s] shopfast queued= 2102 submitted=  226 final= 7672/10000  otps sent=174
+[ 177.6s] shopfast queued= 2010 submitted=  224 final= 7767/10000  otps sent=176
+[ 179.7s] shopfast queued= 1923 submitted=  206 final= 7871/10000  otps sent=178
+[ 181.7s] shopfast queued= 1829 submitted=  226 final= 7945/10000  otps sent=180
+[ 183.7s] shopfast queued= 1737 submitted=  221 final= 8041/10000  otps sent=182
+[ 185.7s] shopfast queued= 1645 submitted=  215 final= 8140/10000  otps sent=184
+[ 187.8s] shopfast queued= 1554 submitted=  205 final= 8242/10000  otps sent=186
+[ 189.8s] shopfast queued= 1460 submitted=  224 final= 8316/10000  otps sent=188
+[ 191.8s] shopfast queued= 1369 submitted=  229 final= 8403/10000  otps sent=190
+[ 193.9s] shopfast queued= 1281 submitted=  231 final= 8489/10000  otps sent=192
+[ 195.9s] shopfast queued= 1186 submitted=  235 final= 8580/10000  otps sent=194
+[ 197.9s] shopfast queued= 1095 submitted=  219 final= 8686/10000  otps sent=196
+[ 199.9s] shopfast queued= 1005 submitted=  205 final= 8790/10000  otps sent=198
+[ 202.0s] shopfast queued=  918 submitted=  205 final= 8877/10000  otps sent=200
+[ 204.0s] shopfast queued=  826 submitted=  217 final= 8958/10000  otps sent=202
+[ 206.0s] shopfast queued=  731 submitted=  225 final= 9044/10000  otps sent=204
+[ 208.1s] shopfast queued=  640 submitted=  220 final= 9140/10000  otps sent=206
+[ 210.1s] shopfast queued=  549 submitted=  227 final= 9224/10000  otps sent=208
+[ 212.1s] shopfast queued=  454 submitted=  215 final= 9331/10000  otps sent=210
+[ 214.1s] shopfast queued=  365 submitted=  205 final= 9430/10000  otps sent=212
+[ 216.2s] shopfast queued=  270 submitted=  202 final= 9528/10000  otps sent=214
+[ 218.2s] shopfast queued=  177 submitted=  190 final= 9634/10000  otps sent=216
+[ 220.2s] shopfast queued=   88 submitted=  176 final= 9736/10000  otps sent=218
+[ 222.3s] shopfast queued=    5 submitted=  166 final= 9829/10000  otps sent=220
+[ 224.3s] shopfast queued=    0 submitted=  102 final= 9898/10000  otps sent=222
+[ 226.3s] shopfast queued=    0 submitted=   47 final= 9953/10000  otps sent=224
+[ 228.4s] shopfast queued=    0 submitted=   26 final= 9974/10000  otps sent=226
+[ 230.4s] shopfast queued=    0 submitted=    7 final= 9993/10000  otps sent=228
+[ 232.4s] shopfast queued=    0 submitted=    0 final=10000/10000  otps sent=230
+
+================ LOAD TEST REPORT ================
+messages: 10000 ShopFast + 230 Acme OTP
+total time (start -> every message final): 240.7 s
+dispatch phase (start -> nothing left queued): 224.3 s
+average submit rate to carrier: 47.5 /s (10655 submits incl. retries); carrier max in any 1-s bucket: 49; 429s: 0
+carrier: 503=323 400=102 timeouts=102 deduped resubmits=102 DLRs sent=11168
+OTP accept -> SUBMITTED: p50=307 ms  p95=566 ms  max=4051 ms  (n=229)
+final states:
+  shopfast  DELIVERED=8936  UNDELIVERED=657  EXPIRED=306  FAILED=101
+  acme      DELIVERED=203  UNDELIVERED=22  EXPIRED=4  FAILED=1
+billing (micro-USD):
+  acme      opening=100,000,000  ledger_sum=    801,500  balance= 99,198,500  balance==opening-ledger: True  charges=230 double_charged=0 refunds=1  OK
+  shopfast  opening=200,000,000  ledger_sum= 46,172,000  balance=153,828,000  balance==opening-ledger: True  charges=10000 double_charged=0 refunds=101  OK
+billing check: PASS
