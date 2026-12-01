@@ -1,0 +1,98 @@
+name: sms-gateway
+
+x-backend: &backend
+  build: { context: ., dockerfile: backend/Dockerfile }
+  environment: &backend-env
+    DATABASE_URL: postgresql://sms:sms@postgres:5432/sms
+    REDIS_URL: redis://redis:6379/0
+    CARRIER_URL: http://carrier:9000
+    DLR_SECRET: ${DLR_SECRET:-dev-dlr-secret}
+    WEBHOOK_SECRET: ${WEBHOOK_SECRET:-dev-webhook-secret}
+    ADMIN_KEY: ${ADMIN_KEY:-dev-admin-key}
+    ACME_API_KEY: ${ACME_API_KEY:-acme-test-key}
+    SHOPFAST_API_KEY: ${SHOPFAST_API_KEY:-shopfast-test-key}
+    # Seeded callback: Acme receives final-status webhooks on the mock's flaky sink.
+    ACME_CALLBACK_URL: http://carrier:9000/tenant-webhook
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: sms, POSTGRES_PASSWORD: sms, POSTGRES_DB: sms }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U sms"], interval: 2s, timeout: 3s, retries: 30 }
+    ports: ["5432:5432"]
+
+  redis:
+    image: valkey/valkey:8-alpine
+    healthcheck: { test: ["CMD", "valkey-cli", "ping"], interval: 2s, timeout: 3s, retries: 30 }
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "app.migrate"]
+    restart: "no"
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    <<: *backend
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 3s
+      retries: 20
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    deploy: { replicas: 2 }          # two dispatchers share ONE 50/s limit
+    stop_grace_period: 15s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  webhooks:
+    <<: *backend
+    command: ["python", "-m", "app.webhooks"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  carrier:
+    build: ./carrier
+    environment:
+      GATEWAY_URL: http://api:8000
+      DLR_SECRET: ${DLR_SECRET:-dev-dlr-secret}
+    ports: ["9000:9000"]
+    restart: unless-stopped
+
+  dashboard:
+    build: ./dashboard
+    environment:
+      API_URL: http://api:8000
+      ADMIN_KEY: ${ADMIN_KEY:-dev-admin-key}
+    ports: ["3000:3000"]
+    depends_on: [api]
+    restart: unless-stopped
+
+  # docker compose run --rm loadtest
+  loadtest:
+    <<: *backend
+    profiles: ["tools"]
+    restart: "no"
+    command: ["python", "/srv/scripts/load_test.py", "--api", "http://api:8000", "--carrier", "http://carrier:9000"]
+    depends_on: [api, carrier]
+
+  # docker compose run --rm tests   (uses a separate database)
+  tests:
+    <<: *backend
+    profiles: ["tools"]
+    restart: "no"
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql://sms:sms@postgres:5432/sms_test
+    entrypoint: ["sh", "-c", "python -m app.create_test_db && pytest -q"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+volumes:
+  pgdata:
