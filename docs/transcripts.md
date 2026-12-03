@@ -986,6 +986,31 @@ Committed and pushed to `main`.
 
 ---
 
+### Pulok
+
+Retry the worker limit and rebuild the stack.
+
+### Claude
+
+Set `experimental: { cpus: 2 }` in `dashboard/next.config.ts`, so `next build` generates pages
+with 2 workers instead of one per core. Pruned the corrupted build cache and rebuilt every
+image with `--no-cache`; the dashboard image now builds inside Docker without taking the
+engine down. All services are healthy, `docker compose run --rm tests` gives **39 passed**
+(35 existing + 4 new load-test tests), every page returns 200, and a 1 × 50 load test from the
+dashboard API finished with peak 47/s, OTP p95 593 ms and billing consistent.
+
+---
+
+### Pulok
+
+Commit and push.
+
+### Claude
+
+Committed the worker limit and transcript, pushed to `main`.
+
+---
+
 ## Requirement → code map
 
 | Requirement | Where |
