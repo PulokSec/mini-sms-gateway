@@ -6,20 +6,20 @@ import { useEffect, useState } from "react";
 import { api, STATUS_COLORS, STATUSES, Tenant, usd } from "@/lib/api";
 import { useLive } from "@/lib/live";
 import {
-  IconBolt, IconChart, IconCheck, IconMessages, IconMoon, IconOverview, IconSend, IconSun, IconX, Logo,
+  IconBolt, IconChart, IconCheck, IconMessages, IconMoon, IconOverview, IconSend, IconSpark, IconSun, IconX, Logo,
 } from "./ui/icons";
 
 const NAV = [
-  { href: "/", label: "Overview", icon: IconOverview },
-  { href: "/messages", label: "Messages", icon: IconMessages },
-  { href: "/analytics", label: "Analytics", icon: IconChart },
-  { href: "/send", label: "Send message", icon: IconSend },
-  { href: "/load-test", label: "Load test", icon: IconBolt },
+  { href: "/dashboard", label: "Overview", icon: IconOverview },
+  { href: "/dashboard/messages", label: "Messages", icon: IconMessages },
+  { href: "/dashboard/analytics", label: "Analytics", icon: IconChart },
+  { href: "/dashboard/send", label: "Send message", icon: IconSend },
+  { href: "/dashboard/load-test", label: "Load test", icon: IconBolt },
 ];
 
 function NavLinks() {
   const path = usePathname();
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const active = (href: string) => (href === "/dashboard" ? path === href : path.startsWith(href));
   return (
     <nav className="nav">
       {NAV.map(({ href, label, icon: Icon }) => (
@@ -35,19 +35,23 @@ export function Sidebar() {
   return (
     <>
       <aside className="sidebar">
-        <Link href="/" className="brand">
+        <Link href="/dashboard" className="brand">
           <Logo />
           <div><b>Mini SMS Gateway</b><span>Operations console</span></div>
         </Link>
         <div className="nav-label">Console</div>
         <NavLinks />
+        <div className="nav-label">Product</div>
+        <nav className="nav">
+          <Link href="/"><IconSpark /><span>Home</span></Link>
+        </nav>
         <div className="sidebar-foot">
           <LiveBadge />
           <ThemeToggle />
         </div>
       </aside>
       <header className="topbar">
-        <Link href="/" className="brand" style={{ padding: 0 }}><Logo size={30} /></Link>
+        <Link href="/dashboard" className="brand" style={{ padding: 0 }}><Logo size={30} /></Link>
         <NavLinks />
         <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
           <LiveBadge /><ThemeToggle />

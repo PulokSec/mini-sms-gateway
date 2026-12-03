@@ -21,7 +21,19 @@ export const IconPlay = (p: P) => <I {...p}><path d="M7 4v16l13-8L7 4Z" /></I>;
 export const IconStop = (p: P) => <I {...p}><rect x="6" y="6" width="12" height="12" rx="2" /></I>;
 export const IconRefresh = (p: P) => <I {...p}><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5M3 21v-5h5" /></I>;
 export const IconArrowLeft = (p: P) => <I {...p}><path d="M19 12H5M12 19l-7-7 7-7" /></I>;
-export const IconInbox = (p: P) => <I {...p}><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6l3.5-7Z" /></I>;
+export const IconSpark = (p: P) => <I {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5" /></I>;
+export const IconShield = (p: P) => <I {...p}><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" /><path d="m9 12 2 2 4-4" /></I>;
+export const IconKey = (p: P) => <I {...p}><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M17 6l3 3M14 9l2 2" /></I>;
+export const IconRepeat = (p: P) => <I {...p}><path d="m17 2 4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></I>;
+export const IconDatabase = (p: P) => <I {...p}><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></I>;
+export const IconLayers = (p: P) => <I {...p}><path d="m12 2 10 5-10 5L2 7l10-5Z" /><path d="m2 12 10 5 10-5M2 17l10 5 10-5" /></I>;
+export const IconWebhook = (p: P) => <I {...p}><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2" /><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06" /><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" /></I>;
+export const IconCoins = (p: P) => <I {...p}><circle cx="8" cy="8" r="6" /><path d="M18.1 10.4A6 6 0 1 1 10.3 18M7 6h1v4M16.7 13.9l.7.7-2.8 2.8" /></I>;
+export const IconGauge = (p: P) => <I {...p}><path d="M12 14 15.5 9.5" /><path d="M3.3 18a10 10 0 1 1 17.4 0" /><circle cx="12" cy="14" r="1.5" /></I>;
+export const IconText = (p: P) => <I {...p}><path d="M4 7V5h16v2M9 19h6M12 5v14" /></I>;
+export const IconArrowRight = (p: P) => <I {...p}><path d="M5 12h14M12 5l7 7-7 7" /></I>;
+export const IconCopy = (p: P) => <I {...p}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></I>;
+export const IconInbox =(p: P) => <I {...p}><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6l3.5-7Z" /></I>;
 
 /** Brand mark: a message bubble with signal waves on a violet gradient tile. */
 export function Logo({ size = 36 }: { size?: number }) {

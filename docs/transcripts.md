@@ -1055,6 +1055,71 @@ The Analytics page from the turn above was already in the working tree, uncommit
 it again: `tsc --noEmit` is clean. Docker was not running, so the backend tests were not run
 again this time.
 
+### Pulok
+
+Commit and push.
+
+### Claude
+
+Committed `3976bd2` (analytics page) and pushed to `main`.
+
+---
+
+### Pulok
+
+Update the screenshots in the README and add a modern landing page that shows all the
+features, functionality and workflow animations.
+
+### Claude
+
+Started the stack, ran the tests (**40 passed**), ran an in-app load test (4 × 1,000 + 1 OTP/s)
+so every page had real data, and took new screenshots with headless Chrome in both themes:
+overview, analytics, messages, message detail, send and load test (`docs/screenshots/`).
+The README now shows them with `<picture>`, so GitHub picks the dark versions in dark mode.
+It also has an overview image at the top, a longer dashboard section, and the test count fixed
+from 35 to 40.
+
+New landing page at **`/welcome`** (also linked as "Product tour" in the sidebar). It renders
+without the console sidebar. Sections:
+
+| Section | What moves |
+|---|---|
+| Hero | tilted console screenshot with floating status cards |
+| How it works | a message travels the loop app → API → queue → dispatchers → token bucket → carrier → DLR → finalize → webhook; stages light up as it passes, and you can click any stage |
+| Lifecycle | four outcomes (delivered, undelivered, expired, failed + refund) play out with their event log |
+| Fair dispatch | a campaign lane and an OTP lane share one token bucket; the OTP takes the next slot |
+| Reliability | retry/backoff timeline, idempotent replay, signature checks |
+| Features, console gallery, load-test numbers (count up), API tabs, CTA | |
+
+Animations pause off-screen and respect `prefers-reduced-motion`. Checked at 1440 px in light and
+dark mode and at 390 px: no console errors, no horizontal scroll. Bugs found and fixed during
+checking: the node icons were stretched by an over-broad SVG rule, the bullet text split into
+columns, the counters froze when scrolled away mid-count, and the OTP wait counter was
+off by one. The production Docker image was not serving `public/` (so `/logo.svg` was 404 too);
+the Dockerfile now copies it.
+
+---
+
+### Pulok
+
+Make the welcome page the homepage, and move the other dashboard pages under the dashboard route.
+
+### Claude
+
+The landing page is now `/` and the console is under `/dashboard`: `/dashboard`
+(overview), `/dashboard/messages`, `/dashboard/messages/{id}`, `/dashboard/analytics`,
+`/dashboard/send` and `/dashboard/load-test`.
+
+* `app/dashboard/layout.tsx` holds the sidebar and the live SSE stream, so the homepage no
+  longer opens an event stream. The conditional `shell.tsx` is gone.
+* Every internal link, the sidebar (with a "Home" link back to `/`) and the PWA `start_url` point
+  at the new paths. `next.config.ts` redirects `/welcome`, `/messages/*`, `/analytics`, `/send`
+  and `/load-test` to their new places.
+* Checked: typecheck clean, production Docker build lists the new routes, every route returns
+  200, the old paths return 307 to the new ones, and clicking from the homepage CTA to the
+  overview, then Messages, then a message's detail page and back home works with the right
+  sidebar item highlighted and no console errors.
+
 ---
 
 ## Requirement → code map

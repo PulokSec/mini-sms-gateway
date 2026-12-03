@@ -8,6 +8,8 @@ A small CPaaS SMS gateway with these parts:
 * tenant webhooks;
 * a live Next.js dashboard.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Overview: live throughput against the 50/s limit, carrier counters and tenant balances"></picture>
+
 **Stack:** Python 3.12, FastAPI, asyncpg · PostgreSQL 16 (state + queue) · Valkey/Redis (global
 token bucket) · Next.js 16, TypeScript, TanStack Query (dashboard).
 
@@ -24,7 +26,8 @@ docker compose up --build
 
 | What | URL |
 |---|---|
-| Dashboard | http://localhost:3000 |
+| Homepage (landing page) | http://localhost:3000 |
+| Dashboard (operations console) | http://localhost:3000/dashboard |
 | Gateway API (OpenAPI docs at `/docs`) | http://localhost:8000 |
 | Mock carrier (`/stats`) | http://localhost:9000 |
 
@@ -39,7 +42,7 @@ Prices per segment: `+880` Bangladesh $0.0035 · `+971` UAE $0.025 · `+44` UK $
 destination is rejected.
 
 ```bash
-docker compose run --rm tests      # 35 automated tests (separate sms_test database)
+docker compose run --rm tests      # 40 automated tests (separate sms_test database)
 docker compose run --rm loadtest   # 10k campaign + 1 OTP/s, prints the report below
 ```
 
@@ -120,7 +123,7 @@ How to read the report:
 * **Leftovers.** After the run: 0 unapplied DLRs, 0 messages stuck in QUEUED/SUBMITTED, and
   230/230 webhooks delivered (some on retry).
 
-## Tests (35, `backend/tests`)
+## Tests (40, `backend/tests`)
 
 | Required case | Tests |
 |---|---|
@@ -135,17 +138,41 @@ How to read the report:
 
 ## Dashboard
 
-| Messages + balances | Detail + history | Send form with live price |
-|---|---|---|
-| ![](docs/screenshots/messages.png) | ![](docs/screenshots/detail.png) | ![](docs/screenshots/send.png) |
+Screenshots were taken during an in-app load test (4,000-message campaign + 1 OTP/s). GitHub shows
+the dark versions when your GitHub theme is dark.
+
+| Overview | Analytics |
+|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Overview"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/analytics-dark.png"><img src="docs/screenshots/analytics.png" alt="Analytics"></picture> |
+| **Messages** | **Message detail + history** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/messages-dark.png"><img src="docs/screenshots/messages.png" alt="Messages"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/detail-dark.png"><img src="docs/screenshots/detail.png" alt="Message detail"></picture> |
+| **Send form with live price** | **In-app load test** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/send-dark.png"><img src="docs/screenshots/send.png" alt="Send"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/load-test-dark.png"><img src="docs/screenshots/load-test.png" alt="Load test"></picture> |
 
 The dashboard has:
+* an overview with live throughput against the 50/s limit, carrier counters and tenant balances;
+* an analytics page: status over time (count or share), delivery vs failure rate, status mix,
+  dispatch and DLR latency, delivery attempts, outcome and spend per tenant, and top errors,
+  for 15 min to 7 days, per tenant;
 * a message list with filters (tenant, status, date range) and paging;
 * a detail page with the full event history;
 * live updates over SSE, fed by Postgres `NOTIFY` and throttled to one refetch per second;
 * a balance-invariant check per tenant;
 * a send form that shows encoding, segments and price while you type;
-* loading, empty and error states.
+* an in-app load test with live progress and a PASS/FAIL billing check;
+* light and dark themes, and loading, empty and error states.
+
+### Homepage (landing page)
+
+The homepage (`/`) presents the gateway, and the console lives under `/dashboard`
+(`/dashboard/messages`, `/dashboard/analytics`, `/dashboard/send`, `/dashboard/load-test`). The old
+paths (`/messages`, `/welcome`, …) redirect. The landing page has an animated message loop from `POST`
+to delivery receipt, the status lifecycle with its four outcomes, a fair-dispatch simulation
+(campaign vs OTP under one token bucket), retry, idempotency and signature demos, the feature
+list, a screenshot gallery, the load-test numbers and the API. It needs no backend data and
+respects `prefers-reduced-motion`.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/welcome-dark.png"><img src="docs/screenshots/welcome.png" alt="Homepage (landing page)"></picture>
 
 ## Assumptions and trade-offs
 

@@ -2,10 +2,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Analytics, AnalyticsRange, api, dur, num, STATUS_COLORS, STATUSES, usd } from "@/lib/api";
-import { ErrorBox, Kpi, Loading, PageHead, useTenants } from "../components";
-import { BarList, Donut, StackedBars } from "../ui/bars";
-import { LineChart } from "../ui/chart";
-import { IconCheck, IconClock, IconMessages, IconRefresh, IconX } from "../ui/icons";
+import { ErrorBox, Kpi, Loading, PageHead, useTenants } from "@/app/components";
+import { BarList, Donut, StackedBars } from "@/app/ui/bars";
+import { LineChart } from "@/app/ui/chart";
+import { IconCheck, IconClock, IconMessages, IconRefresh, IconX } from "@/app/ui/icons";
 
 const RANGES: { key: AnalyticsRange; label: string }[] = [
   { key: "15m", label: "15 min" }, { key: "1h", label: "1 hour" }, { key: "6h", label: "6 hours" },

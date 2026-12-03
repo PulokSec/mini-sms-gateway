@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { api, LoadPhase, LoadRun, num, STATUS_COLORS, usd } from "@/lib/api";
-import { ErrorBox, Kpi, PageHead, StatusBar } from "../components";
-import { LineChart } from "../ui/chart";
-import { IconBolt, IconCheck, IconClock, IconMessages, IconPlay, IconStop, IconTower, IconX } from "../ui/icons";
+import { ErrorBox, Kpi, PageHead, StatusBar } from "@/app/components";
+import { LineChart } from "@/app/ui/chart";
+import { IconBolt, IconCheck, IconClock, IconMessages, IconPlay, IconStop, IconTower, IconX } from "@/app/ui/icons";
 
 const PRESETS = [
   { label: "Smoke", batches: 1, batch_size: 100, otp_interval: 1 },
@@ -267,7 +267,7 @@ function Report({ run }: { run: LoadRun }) {
         </table>
       </div>
       <p className="muted small" style={{ marginBottom: 0 }}>
-        Look at individual messages on the <Link href="/messages">Messages</Link> page (client refs start with <span className="mono">lt-{run.id}-</span>).
+        Look at individual messages on the <Link href="/dashboard/messages">Messages</Link> page (client refs start with <span className="mono">lt-{run.id}-</span>).
       </p>
     </section>
   );

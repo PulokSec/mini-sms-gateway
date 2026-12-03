@@ -3,8 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, Estimate, usd } from "@/lib/api";
-import { ErrorBox, PageHead, useTenants } from "../components";
-import { IconCheck, IconSend } from "../ui/icons";
+import { ErrorBox, PageHead, useTenants } from "@/app/components";
+import { IconCheck, IconSend } from "@/app/ui/icons";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -81,7 +81,7 @@ export default function SendPage() {
           {send.isSuccess && (
             <div className="banner ok fade-in">
               <IconCheck className="" />
-              <span>Accepted and charged. <Link href={`/messages/${send.data.id}`}>Watch it live →</Link></span>
+              <span>Accepted and charged. <Link href={`/dashboard/messages/${send.data.id}`}>Watch it live →</Link></span>
             </div>
           )}
         </form>

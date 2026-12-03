@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { use } from "react";
 import { api, ApiError, MessageDetail, time, usd } from "@/lib/api";
-import { ErrorBox, Loading, StatusPill } from "../../components";
-import { IconArrowLeft } from "../../ui/icons";
+import { ErrorBox, Loading, StatusPill } from "@/app/components";
+import { IconArrowLeft } from "@/app/ui/icons";
 
 export default function MessagePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -14,11 +14,11 @@ export default function MessagePage({ params }: { params: Promise<{ id: string }
     retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 1,
   });
 
-  const back = <Link href="/messages" className="crumb"><IconArrowLeft className="" /> Messages</Link>;
+  const back = <Link href="/dashboard/messages" className="crumb"><IconArrowLeft className="" /> Messages</Link>;
   if (q.isPending) return <>{back}<div className="card"><Loading what="message" rows={6} /></div></>;
   if (q.isError) {
     if (q.error instanceof ApiError && q.error.status === 404)
-      return <>{back}<div className="card state">Message not found. <Link href="/messages">Back to list</Link></div></>;
+      return <>{back}<div className="card state">Message not found. <Link href="/dashboard/messages">Back to list</Link></div></>;
     return <>{back}<ErrorBox error={q.error} onRetry={() => q.refetch()} /></>;
   }
   const m = q.data;

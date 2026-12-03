@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, MessageList, STATUSES, time, usd } from "@/lib/api";
-import { ErrorBox, Loading, PageHead, StatusPill, useTenants } from "../components";
-import { IconInbox, IconRefresh, IconSend } from "../ui/icons";
+import { ErrorBox, Loading, PageHead, StatusPill, useTenants } from "@/app/components";
+import { IconInbox, IconRefresh, IconSend } from "@/app/ui/icons";
 
 const PAGE = 50;
 
@@ -39,7 +39,7 @@ export default function MessagesPage() {
     <>
       <PageHead title="Messages" sub="Every message across tenants. Updates live as the dispatcher and DLRs move them.">
         <button onClick={() => q.refetch()} disabled={q.isFetching}><IconRefresh className={q.isFetching ? "spin" : ""} />Refresh</button>
-        <Link href="/send" className="btn primary"><IconSend />Send message</Link>
+        <Link href="/dashboard/send" className="btn primary"><IconSend />Send message</Link>
       </PageHead>
 
       <div className="card flush">
@@ -70,7 +70,7 @@ export default function MessagesPage() {
             <div className="state">
               <IconInbox className="" />
               <p>No messages match these filters.</p>
-              <Link href="/send">Send a test message →</Link>
+              <Link href="/dashboard/send">Send a test message →</Link>
             </div>
           ) : (
             <>
@@ -81,8 +81,8 @@ export default function MessagesPage() {
                   </thead>
                   <tbody>
                     {q.data.messages.map((m) => (
-                      <tr key={m.id} className="click" onClick={() => router.push(`/messages/${m.id}`)}>
-                        <td className="small"><Link href={`/messages/${m.id}`} onClick={(e) => e.stopPropagation()}>{time(m.created_at)}</Link></td>
+                      <tr key={m.id} className="click" onClick={() => router.push(`/dashboard/messages/${m.id}`)}>
+                        <td className="small"><Link href={`/dashboard/messages/${m.id}`} onClick={(e) => e.stopPropagation()}>{time(m.created_at)}</Link></td>
                         <td><span className="tag">{m.tenant_id}</span></td>
                         <td className="mono">{m.to}</td>
                         <td className="text" title={m.text}>{m.text}</td>

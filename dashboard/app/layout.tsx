@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Sidebar } from "./components";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: { default: "Mini SMS Gateway", template: "%s · Mini SMS Gateway" },
-  description: "Operations console: messages, tenant balances, live delivery and load testing.",
+  description: "Multi-tenant SMS gateway: prepaid billing, a Postgres queue, fair dispatch under a global 50/s limit, "
+    + "signed delivery receipts, tenant webhooks and a live operations console.",
   applicationName: "Mini SMS Gateway",
 };
 
@@ -24,12 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body>
-        <Providers>
-          <div className="shell">
-            <Sidebar />
-            <main className="content">{children}</main>
-          </div>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
