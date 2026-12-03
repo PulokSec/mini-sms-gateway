@@ -887,6 +887,105 @@ accepted message can never be refunded.
 
 ---
 
+### Pulok
+
+Commit this and push it to `https://github.com/PulokSec/mini-sms-gateway` on `main`. Don't
+list Claude as a contributor.
+
+### Claude
+
+Committed the setup notes, this transcript and `.venv` in `.dockerignore`, added `origin` and
+pushed. The new commit has no co-author line, but the 13 earlier commits each ended with a
+`Co-Authored-By` line naming Claude, and that line is what puts a contributor on GitHub.
+Removing it means rewriting history and force-pushing, so I asked first.
+
+---
+
+### Pulok
+
+Yes, remove the trailers and force push. Also ignore `docs/LOCAL-SETUP-NOTES.md`.
+
+### Claude
+
+Rewrote every commit message to drop the `Co-Authored-By` and `Claude-Session` lines, removed
+the setup notes from all history, added them to `.gitignore`, restored the local copy and
+force-pushed with `--force-with-lease` so nothing newer on the remote could be overwritten.
+
+---
+
+### Pulok
+
+Use my GitHub account (`PulokSec`) as the committer.
+
+### Claude
+
+GitHub only credits a commit to an account when the email belongs to it. Every account has a
+private address of the form `<id>+<login>@users.noreply.github.com`, so I looked up the ID
+(43988111), rewrote author and committer on all commits to
+`43988111+PulokSec@users.noreply.github.com`, set it as this repo's `user.email`, and
+force-pushed.
+
+---
+
+### Pulok
+
+From now on, add new chats and replies to the transcript, and the contributor is always me.
+
+### Claude
+
+Noted: each session's turns go here before the appendix sections, and commits never carry a
+Claude trailer.
+
+---
+
+### Pulok
+
+Create a modern UI with a load test page for all the dashboards, and add favicons and a
+suitable logo.
+
+### Claude
+
+**Backend.** `app/loadtest.py` runs the `scripts/load_test.py` scenario inside the API process
+(ShopFast campaign through the normal `send()` path plus one Acme OTP per interval). It samples
+progress once a second and ends with the same report: peak carrier rate, 429s, OTP accept →
+SUBMITTED p50/p95/max, final states and a billing check (balance = opening − ledger, no
+duplicate charge or refund). Only one run at a time (409), parameters are range-checked (422).
+New admin endpoints: `GET/POST /admin/loadtest`, `POST /admin/loadtest/stop`,
+`GET /admin/throughput` (accepted/submitted/final per second) and `GET /admin/carrier`
+(mock carrier counters). Tests in `tests/test_loadtest.py`.
+
+**Dashboard.** Sidebar layout with light/dark themes (saved, no flash on load), a
+dependency-free SVG line chart with hover tooltips, and these pages:
+
+| Page | What it shows |
+|---|---|
+| `/` Overview | KPIs, live throughput vs the 50/s limit, carrier link counters, tenant balances with status bars, recent messages |
+| `/messages` | filterable list (tenant, status, dates, client ref), click-through rows |
+| `/messages/[id]` | details, message bubble, event timeline |
+| `/send` | form with samples, live estimate (encoding, units, segments, price) and phone preview |
+| `/load-test` | presets, live phase stepper, pipeline and submit-rate charts, PASS/FAIL report and billing table |
+
+**Brand.** A chat-bubble-with-signal mark on a violet→cyan tile: `app/icon.svg` (favicon),
+`app/apple-icon.tsx` (180×180 PNG), `app/manifest.ts`, plus `public/logo.svg` and
+`public/logo-wordmark.svg`.
+
+Verified on the Docker stack: a 1 × 100 run passed every check (peak 47/s, OTP p95 2.2 s,
+billing consistent). Rebuilding the dashboard image later crashed Docker Desktop during
+`next build` and left zero-byte files in the build cache; the cache was pruned and the API
+image rebuilt cleanly, but the dashboard image still needs a rebuild.
+
+---
+
+### Pulok
+
+Commit and push.
+
+### Claude
+
+Committed and pushed to `main`.
+
+---
+
 ## Requirement → code map
 
 | Requirement | Where |

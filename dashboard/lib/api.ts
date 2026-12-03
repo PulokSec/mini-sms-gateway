@@ -57,3 +57,61 @@ export function time(s: string | null): string {
   const d = new Date(s);
   return `${d.toLocaleDateString()} ${d.toLocaleTimeString(undefined, { hour12: false })}.${String(d.getMilliseconds()).padStart(3, "0")}`;
 }
+
+export interface ThroughputPoint { t: string; accepted: number; submitted: number; final: number }
+
+export interface CarrierStats {
+  reachable: boolean;
+  stats: null | {
+    submits: number; accepted: number; r429: number; r503: number; r400: number; timeouts: number;
+    duplicate_submits: number; dlr_sent: number; max_per_second: number; webhooks_ok?: number; webhooks_failed?: number;
+  };
+}
+
+export type LoadPhase = "starting" | "sending" | "dispatching" | "draining" | "reporting" | "done" | "failed" | "stopped";
+export type Counts = Record<Status, number>;
+
+export interface LoadSample {
+  t: number; queued: number; submitted: number; final: number; acme_final: number; otps: number; rate: number;
+}
+
+export interface BillingRow {
+  tenant: string; opening: number; ledger_sum: number; balance: number; consistent: boolean;
+  charges: number; refunds: number; duplicates: number; ok: boolean;
+}
+
+export interface LoadReport {
+  total_secs: number; dispatch_secs: number; avg_rate: number | null; carrier_submits: number;
+  carrier_max_per_second: number | null; r429: number | null; r503: number | null; r400: number | null;
+  timeouts: number | null; duplicate_submits: number | null; dlr_sent: number | null;
+  otp_latency_ms: { p50: number | null; p95: number | null; max: number | null; n: number };
+  final: Record<"shopfast" | "acme", Record<string, number>>;
+  billing: BillingRow[]; billing_ok: boolean;
+}
+
+export interface LoadRun {
+  id: string; phase: LoadPhase; running: boolean; error: string | null; started_at: string; elapsed: number;
+  config: { batches: number; batch_size: number; otp_interval: number };
+  total: number; accepted_campaign: number; otps_sent: number;
+  campaign_accept_secs: number | null; dispatch_done_secs: number | null;
+  counts: { shopfast: Counts; acme: Counts };
+  carrier: Partial<NonNullable<CarrierStats["stats"]>>;
+  samples: LoadSample[]; report: LoadReport | null;
+}
+
+export const STATUS_COLORS: Record<Status, string> = {
+  ACCEPTED: "#a5b4fc", QUEUED: "#6366f1", SUBMITTED: "#f59e0b", DELIVERED: "#22c55e",
+  UNDELIVERED: "#fb923c", EXPIRED: "#c2410c", FAILED: "#ef4444",
+};
+
+export const num = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString());
+
+export function ago(s: string | null): string {
+  if (!s) return "—";
+  const d = (Date.now() - new Date(s).getTime()) / 1000;
+  if (d < 5) return "just now";
+  if (d < 60) return `${Math.floor(d)}s ago`;
+  if (d < 3600) return `${Math.floor(d / 60)}m ago`;
+  if (d < 86400) return `${Math.floor(d / 3600)}h ago`;
+  return new Date(s).toLocaleDateString();
+}

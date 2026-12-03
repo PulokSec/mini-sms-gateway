@@ -8,11 +8,12 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 
 import asyncpg
+import httpx
 from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import config, core
+from . import config, core, loadtest
 from .db import close_pool, get_pool
 from .encoding import analyze
 from .events import hub
@@ -338,6 +339,55 @@ async def admin_send(request: Request, idempotency_key: str | None = Header(defa
         raise ApiError(422, "UNKNOWN_TENANT", "tenant_id is required")
     msg = {k: data.get(k) for k in ("to", "from", "text", "client_ref")}
     return await send(tenant, [msg], idempotency_key, raw, "/admin/send", batch=False)
+
+
+@app.get("/admin/throughput", dependencies=[Depends(require_admin)])
+async def admin_throughput(seconds: int = Query(120, ge=10, le=900)):
+    """Per-second submitted / final counts for the overview chart."""
+    pool = await get_pool()
+    rows = await pool.fetch(
+        """WITH b AS (SELECT date_trunc('second', now()) - make_interval(secs => $1 - 1) AS cut),
+                s AS (SELECT generate_series((SELECT cut FROM b), date_trunc('second', now()),
+                                             interval '1 second') AS sec),
+                a AS (SELECT date_trunc('second', created_at) AS sec, count(*) AS n FROM messages
+                       WHERE created_at >= (SELECT cut FROM b) GROUP BY 1),
+                u AS (SELECT date_trunc('second', submitted_at) AS sec, count(*) AS n FROM messages
+                       WHERE submitted_at >= (SELECT cut FROM b) GROUP BY 1),
+                f AS (SELECT date_trunc('second', final_at) AS sec, count(*) AS n FROM messages
+                       WHERE final_at >= (SELECT cut FROM b) GROUP BY 1)
+           SELECT s.sec, COALESCE(a.n, 0) AS accepted, COALESCE(u.n, 0) AS submitted, COALESCE(f.n, 0) AS final
+             FROM s LEFT JOIN a USING (sec) LEFT JOIN u USING (sec) LEFT JOIN f USING (sec)
+            ORDER BY s.sec""", seconds)
+    return {"points": [{"t": r["sec"], "accepted": r["accepted"], "submitted": r["submitted"], "final": r["final"]}
+                       for r in rows]}
+
+
+@app.get("/admin/carrier", dependencies=[Depends(require_admin)])
+async def admin_carrier():
+    try:
+        async with httpx.AsyncClient(base_url=config.CARRIER_URL, timeout=3) as c:
+            return {"reachable": True, "stats": (await c.get("/stats")).json()}
+    except (httpx.HTTPError, ValueError):
+        return {"reachable": False, "stats": None}
+
+
+@app.get("/admin/loadtest", dependencies=[Depends(require_admin)])
+async def admin_loadtest_status():
+    return {"run": loadtest.status()}
+
+
+@app.post("/admin/loadtest", dependencies=[Depends(require_admin)])
+async def admin_loadtest_start(request: Request):
+    _, data = await read_json(request)
+    try:
+        return JSONResponse({"run": loadtest.start(data if isinstance(data, dict) else {})}, status_code=202)
+    except loadtest.LoadTestError as e:
+        raise ApiError(e.status, e.code, e.message)
+
+
+@app.post("/admin/loadtest/stop", dependencies=[Depends(require_admin)])
+async def admin_loadtest_stop():
+    return {"run": loadtest.stop()}
 
 
 @app.get("/admin/stream")
