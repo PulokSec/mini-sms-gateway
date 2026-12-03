@@ -6,3 +6,5 @@ node_modules/
 .env
 .pytest_cache/
 dump.rdb
+
+docs/LOCAL-SETUP-NOTES.md
