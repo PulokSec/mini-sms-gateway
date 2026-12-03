@@ -1122,6 +1122,45 @@ The landing page is now `/` and the console is under `/dashboard`: `/dashboard`
 
 ---
 
+### Pulok
+
+Commit and push.
+
+### Claude
+
+Committed `e6df181` (landing page as homepage, console under `/dashboard`, screenshots) and
+pushed to `main`.
+
+---
+
+### Pulok
+
+Update the README properly, with a proper installation guide, key features, future improvements
+and drawbacks.
+
+### Claude
+
+Rewrote the README around a table of contents:
+
+* **Key features**, grouped as sending and billing, dispatch and delivery, operations console,
+  and quality.
+* **Architecture**: a Mermaid diagram (checked that it renders) and a table of the compose
+  services.
+* **Installation**: Docker steps with prerequisites, a first `curl` check, tests, load test,
+  stop/reset and seed data; native steps per process (including `RUN_WORKERS_IN_API`); and a
+  troubleshooting table (the 5432 clash, Docker memory, PATH, WSL, stuck `QUEUED`, "Offline").
+* **Configuration**: every env variable with its default and which service uses it, plus the mock
+  carrier's failure knobs.
+* Existing sections kept: API (now with webhook signature details), dashboard pages, tests,
+  load-test report, and a project-structure map.
+* **Limitations and drawbacks**: 13 known trade-offs, e.g. at-least-once submit, single-carrier
+  50/s ceiling, Postgres-as-queue write cost, round-robin fairness, 30 s crash recovery, no
+  reconciliation job, single-admin console.
+* **Future improvements**: 9 items in priority order, from multi-carrier routing to CI and
+  hosting.
+
+---
+
 ## Requirement → code map
 
 | Requirement | Where |
