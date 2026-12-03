@@ -5,7 +5,7 @@ import hmac
 import json
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import asyncpg
 import httpx
@@ -360,6 +360,92 @@ async def admin_throughput(seconds: int = Query(120, ge=10, le=900)):
             ORDER BY s.sec""", seconds)
     return {"points": [{"t": r["sec"], "accepted": r["accepted"], "submitted": r["submitted"], "final": r["final"]}
                        for r in rows]}
+
+
+ANALYTICS_RANGES = {  # range -> (window seconds, bucket seconds)
+    "15m": (900, 30), "1h": (3600, 60), "6h": (21600, 300), "24h": (86400, 900), "7d": (604800, 7200),
+}
+
+
+@app.get("/admin/analytics", dependencies=[Depends(require_admin)])
+async def admin_analytics(range: str = "1h", tenant: str | None = None):
+    """Status analytics for messages created in the window, bucketed by creation time."""
+    if range not in ANALYTICS_RANGES:
+        raise ApiError(422, "INVALID_RANGE", f"range must be one of {', '.join(ANALYTICS_RANGES)}")
+    window_secs, bucket_secs = ANALYTICS_RANGES[range]
+    window, bucket = timedelta(seconds=window_secs), timedelta(seconds=bucket_secs)
+    pool = await get_pool()
+    # $1 window, $2 tenant (NULL = all), $3 bucket (time-series queries only). Buckets align to the epoch.
+    scope = "created_at >= now() - $1::interval AND ($2::text IS NULL OR tenant_id = $2)"
+    args, bucketed = (window, tenant), (window, tenant, bucket)
+    async with pool.acquire() as conn:
+        series = await conn.fetch(
+            f"""WITH b AS (SELECT generate_series(date_bin($3::interval, now() - $1::interval, 'epoch'),
+                                                  now(), $3::interval) AS t),
+                     m AS (SELECT date_bin($3::interval, created_at, 'epoch') AS t, status FROM messages WHERE {scope})
+                SELECT b.t, m.status, count(m.status) AS n
+                  FROM b LEFT JOIN m USING (t) GROUP BY b.t, m.status ORDER BY b.t""", *bucketed)
+        latency = await conn.fetch(
+            f"""SELECT date_bin($3::interval, created_at, 'epoch') AS t,
+                       percentile_cont(.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM submitted_at - created_at) * 1000)
+                           FILTER (WHERE submitted_at IS NOT NULL) AS dispatch_p50,
+                       percentile_cont(.95) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM submitted_at - created_at) * 1000)
+                           FILTER (WHERE submitted_at IS NOT NULL) AS dispatch_p95,
+                       percentile_cont(.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM final_at - submitted_at) * 1000)
+                           FILTER (WHERE final_at IS NOT NULL AND submitted_at IS NOT NULL) AS dlr_p50,
+                       percentile_cont(.95) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM final_at - submitted_at) * 1000)
+                           FILTER (WHERE final_at IS NOT NULL AND submitted_at IS NOT NULL) AS dlr_p95
+                  FROM messages WHERE {scope} GROUP BY 1 ORDER BY 1""", *bucketed)
+        overall = await conn.fetchrow(
+            f"""SELECT count(*) AS total, COALESCE(sum(price), 0)::bigint AS spend,
+                       COALESCE(sum(segments), 0)::bigint AS segments,
+                       count(*) FILTER (WHERE encoding = 'UCS2') AS ucs2,
+                       percentile_cont(.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM submitted_at - created_at) * 1000)
+                           FILTER (WHERE submitted_at IS NOT NULL) AS dispatch_p50,
+                       percentile_cont(.95) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM submitted_at - created_at) * 1000)
+                           FILTER (WHERE submitted_at IS NOT NULL) AS dispatch_p95,
+                       percentile_cont(.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM final_at - submitted_at) * 1000)
+                           FILTER (WHERE final_at IS NOT NULL AND submitted_at IS NOT NULL) AS dlr_p50,
+                       percentile_cont(.95) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM final_at - submitted_at) * 1000)
+                           FILTER (WHERE final_at IS NOT NULL AND submitted_at IS NOT NULL) AS dlr_p95
+                  FROM messages WHERE {scope}""", *args)
+        by_tenant = await conn.fetch(
+            f"""SELECT tenant_id, status, count(*) AS n, COALESCE(sum(price), 0)::bigint AS spend
+                  FROM messages WHERE {scope} GROUP BY 1, 2""", *args)
+        attempts = await conn.fetch(
+            f"SELECT attempts, count(*) AS n FROM messages WHERE {scope} GROUP BY 1 ORDER BY 1", *args)
+        errors = await conn.fetch(
+            f"""SELECT COALESCE(last_error, 'unknown') AS error, count(*) AS n FROM messages
+                 WHERE {scope} AND last_error IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 8""", *args)
+
+    points: dict = {}
+    for r in series:
+        p = points.setdefault(r["t"], {"t": r["t"]})
+        if r["status"]:
+            p[r["status"]] = r["n"]
+    lat = {r["t"]: r for r in latency}
+    rnd = lambda v: round(v) if v is not None else None  # noqa: E731
+    tenants: dict = {}
+    for r in by_tenant:
+        t = tenants.setdefault(r["tenant_id"], {"tenant": r["tenant_id"], "counts": {}, "spend": 0})
+        t["counts"][r["status"]] = r["n"]
+        t["spend"] += r["spend"]
+    statuses: dict = {}
+    for t in tenants.values():
+        for s, n in t["counts"].items():
+            statuses[s] = statuses.get(s, 0) + n
+    return {
+        "range": range, "bucket_seconds": bucket_secs,
+        "series": [{**p, **{k: rnd(lat[t][k]) if t in lat else None
+                            for k in ("dispatch_p50", "dispatch_p95", "dlr_p50", "dlr_p95")}}
+                   for t, p in points.items()],
+        "totals": {"messages": overall["total"], "spend": overall["spend"], "segments": overall["segments"],
+                   "ucs2": overall["ucs2"], "statuses": statuses,
+                   **{k: rnd(overall[k]) for k in ("dispatch_p50", "dispatch_p95", "dlr_p50", "dlr_p95")}},
+        "tenants": sorted(tenants.values(), key=lambda t: t["tenant"]),
+        "attempts": [{"attempts": r["attempts"], "n": r["n"]} for r in attempts],
+        "errors": [{"error": r["error"], "n": r["n"]} for r in errors],
+    }
 
 
 @app.get("/admin/carrier", dependencies=[Depends(require_admin)])

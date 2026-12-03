@@ -94,18 +94,33 @@ export function LineChart<T>({ data, x, xLabel, series, height = 240, limit, yMi
           </g>
         )}
         {series.map((s) => {
-          const pts = data.map((d) => `${sx(x(d)).toFixed(1)},${sy(val(d, s.key)).toFixed(1)}`);
-          const line = `M${pts.join("L")}`;
+          // A null/undefined value is a gap: the line breaks instead of bridging empty buckets.
+          const runs: string[][] = [[]];
+          for (const d of data) {
+            const raw = (d as Record<string, unknown>)[s.key];
+            if (raw == null) { if (runs[runs.length - 1].length) runs.push([]); continue; }
+            runs[runs.length - 1].push(`${sx(x(d)).toFixed(1)},${sy(Number(raw) || 0).toFixed(1)}`);
+          }
           return (
             <g key={s.key}>
-              {s.area && <path d={`${line}L${sx(x1)},${sy(0)}L${sx(x0)},${sy(0)}Z`} fill={`url(#${id}-${s.key})`} />}
-              <path d={line} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" />
+              {runs.filter((r) => r.length).map((r, i) => {
+                const line = `M${r.join("L")}`;
+                const first = r[0].split(",")[0], last = r[r.length - 1].split(",")[0];
+                return (
+                  <g key={i}>
+                    {s.area && <path d={`${line}L${last},${sy(0)}L${first},${sy(0)}Z`} fill={`url(#${id}-${s.key})`} />}
+                    {r.length === 1
+                      ? <circle cx={first} cy={r[0].split(",")[1]} r={3} fill={s.color} />
+                      : <path d={line} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" />}
+                  </g>
+                );
+              })}
             </g>
           );
         })}
         {h && <line className="cursor" x1={sx(x(h))} x2={sx(x(h))} y1={PAD.t} y2={PAD.t + ih} />}
       </svg>
-      {h && series.map((s) => (
+      {h && series.filter((s) => (h as Record<string, unknown>)[s.key] != null).map((s) => (
         <span key={s.key} style={{ position: "absolute", left: `${(sx(x(h)) / W) * 100}%`, top: sy(val(h, s.key)),
           width: 9, height: 9, margin: "-4.5px 0 0 -4.5px", borderRadius: "50%", background: s.color,
           border: "2px solid var(--surface)", pointerEvents: "none" }} />
@@ -114,7 +129,7 @@ export function LineChart<T>({ data, x, xLabel, series, height = 240, limit, yMi
         <div className="tip" style={{ left: `${(sx(x(h)) / W) * 100}%`, top: 8 }}>
           <div className="muted" style={{ marginBottom: 4 }}>{xLabel(x(h))}</div>
           {series.map((s) => (
-            <div key={s.key}><span><i style={{ background: s.color }} />{s.label}</span><b>{val(h, s.key).toLocaleString()}</b></div>
+            <div key={s.key}><span><i style={{ background: s.color }} />{s.label}</span><b>{(h as Record<string, unknown>)[s.key] == null ? "—" : val(h, s.key).toLocaleString()}</b></div>
           ))}
         </div>
       )}

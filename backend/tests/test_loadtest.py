@@ -43,3 +43,22 @@ async def test_throughput_returns_one_point_per_second(client):
     r = await client.get("/admin/throughput", params={"seconds": 30}, headers=ADMIN)
     assert r.status_code == 200
     assert len(r.json()["points"]) == 30
+
+
+async def test_analytics_counts_statuses_per_tenant(client):
+    from tests.conftest import ACME
+    for i in range(3):
+        r = await client.post("/v1/messages", headers={**ACME, "Idempotency-Key": f"an-{i}"},
+                              json={"to": "+8801711000001", "from": "ACME", "text": f"hi {i}"})
+        assert r.status_code == 202
+    r = await client.get("/admin/analytics", params={"range": "15m"}, headers=ADMIN)
+    assert r.status_code == 200
+    a = r.json()
+    assert a["bucket_seconds"] == 30
+    assert a["totals"]["messages"] == 3
+    assert sum(p.get("QUEUED", 0) + p.get("ACCEPTED", 0) for p in a["series"]) == 3
+    assert [t["tenant"] for t in a["tenants"]] == ["acme"]
+    only_shop = (await client.get("/admin/analytics", params={"range": "1h", "tenant": "shopfast"}, headers=ADMIN)).json()
+    assert only_shop["totals"]["messages"] == 0
+    bad = await client.get("/admin/analytics", params={"range": "2y"}, headers=ADMIN)
+    assert bad.status_code == 422

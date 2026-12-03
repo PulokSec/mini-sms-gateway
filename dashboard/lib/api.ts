@@ -115,3 +115,29 @@ export function ago(s: string | null): string {
   if (d < 86400) return `${Math.floor(d / 3600)}h ago`;
   return new Date(s).toLocaleDateString();
 }
+
+export type AnalyticsRange = "15m" | "1h" | "6h" | "24h" | "7d";
+
+export type AnalyticsPoint = { t: string } & Partial<Record<Status, number>> & {
+  dispatch_p50: number | null; dispatch_p95: number | null; dlr_p50: number | null; dlr_p95: number | null;
+};
+
+export interface Analytics {
+  range: AnalyticsRange; bucket_seconds: number;
+  series: AnalyticsPoint[];
+  totals: {
+    messages: number; spend: number; segments: number; ucs2: number; statuses: Partial<Record<Status, number>>;
+    dispatch_p50: number | null; dispatch_p95: number | null; dlr_p50: number | null; dlr_p95: number | null;
+  };
+  tenants: { tenant: string; counts: Partial<Record<Status, number>>; spend: number }[];
+  attempts: { attempts: number; n: number }[];
+  errors: { error: string; n: number }[];
+}
+
+/** 1234 ms -> "1.2 s", 87 -> "87 ms". */
+export function dur(ms: number | null | undefined): string {
+  if (ms == null) return "—";
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${(ms / 60_000).toFixed(1)} min`;
+}

@@ -6,12 +6,13 @@ import { useEffect, useState } from "react";
 import { api, STATUS_COLORS, STATUSES, Tenant, usd } from "@/lib/api";
 import { useLive } from "@/lib/live";
 import {
-  IconBolt, IconCheck, IconMessages, IconMoon, IconOverview, IconSend, IconSun, IconX, Logo,
+  IconBolt, IconChart, IconCheck, IconMessages, IconMoon, IconOverview, IconSend, IconSun, IconX, Logo,
 } from "./ui/icons";
 
 const NAV = [
   { href: "/", label: "Overview", icon: IconOverview },
   { href: "/messages", label: "Messages", icon: IconMessages },
+  { href: "/analytics", label: "Analytics", icon: IconChart },
   { href: "/send", label: "Send message", icon: IconSend },
   { href: "/load-test", label: "Load test", icon: IconBolt },
 ];

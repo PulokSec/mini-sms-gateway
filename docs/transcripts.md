@@ -1011,6 +1011,52 @@ Committed the worker limit and transcript, pushed to `main`.
 
 ---
 
+### Pulok
+
+Add analytics charts of the status of message sending to the dashboard.
+
+### Claude
+
+New **Analytics** page (`/analytics`, in the sidebar) backed by `GET /admin/analytics?range=&tenant=`.
+Ranges are 15 min, 1 h, 6 h, 24 h and 7 days (buckets of 30 s, 1 min, 5 min, 15 min and 2 h,
+aligned with `date_bin`), filterable by tenant and refreshed every 5 s.
+
+| Chart | Shows |
+|---|---|
+| KPIs | messages accepted (segments, UCS-2 share), delivery rate, not-delivered rate, accept → submitted p50/p95 and DLR p50 |
+| Status over time | stacked bars per bucket by current status, as counts or share % |
+| Delivery vs failure rate | per-bucket delivered % vs failed/undelivered/expired % of final messages |
+| Status mix | donut of every status in the window |
+| Latency | dispatch p50/p95 and DLR p50 per bucket |
+| Delivery attempts | messages by number of carrier submits (retries) |
+| By tenant | messages, delivered %, not-delivered %, spend, mini status bar |
+| Last errors | most common `last_error` values |
+
+New chart components in `app/ui/bars.tsx` (stacked bars, donut, bar list); the line chart now
+leaves a gap for buckets without data instead of drawing a line across them. Two bugs found
+by the new test and fixed: asyncpg needs `timedelta` (not a string) for interval parameters,
+and a query must not declare a parameter it never uses. `docker compose run --rm tests`:
+**40 passed**.
+
+Screenshots of the browser timed out during checking; the page itself was fine (JavaScript
+responsive, every chart rendered, no `NaN`). Chrome had stopped painting the window
+(0 frames per second on every page, Overview included), which happens when the window is
+minimised or covered.
+
+---
+
+### Pulok
+
+(New chat) Add analytics charts of the status of message sending to the dashboard.
+
+### Claude
+
+The Analytics page from the turn above was already in the working tree, uncommitted. Checked
+it again: `tsc --noEmit` is clean. Docker was not running, so the backend tests were not run
+again this time.
+
+---
+
 ## Requirement → code map
 
 | Requirement | Where |
