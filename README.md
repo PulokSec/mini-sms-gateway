@@ -486,6 +486,7 @@ Roughly in priority order:
 * [DESIGN.md](DESIGN.md): data model, transactions and locks, and the four design questions:
   duplicate SMS after a crash, at-least-once vs exactly-once, fairness with 50 tenants, and what
   breaks first at 1,000 msg/s.
+* [docs/PROJECT-WALKTHROUGH.md](docs/PROJECT-WALKTHROUGH.md): SMPP basics, requirements and approach, schema, key code, sending, errors, billing, drawbacks and improvements.
 * [docs/PLAN.md](docs/PLAN.md): plan and free-hosting options.
 * [docs/WORKFLOW.md](docs/WORKFLOW.md): how it was built, step by step.
 * [docs/transcripts.md](docs/transcripts.md): the development chat log.

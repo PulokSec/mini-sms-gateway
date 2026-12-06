@@ -1161,6 +1161,32 @@ Rewrote the README around a table of contents:
 
 ---
 
+### Pulok
+
+Using the codebase and the task requirements, create a doc that starts with a simple explanation
+of the SMPP protocol flows, then the key code, the schema/data model and my approach to every key
+requirement. Also explain my work on the project, the gateway's improvements and drawbacks, and
+how I optimized message sending, error handling and billing for the provider's clients.
+
+### Claude
+
+Wrote `docs/PROJECT-WALKTHROUGH.md` (linked from the README's Further reading):
+
+1. **SMPP in plain words**: ESME/SMSC, bind → `submit_sm` → `submit_sm_resp` (carrier
+   `message_id`) → `deliver_sm` receipt → `enquire_link`/`unbind`, as a sequence diagram, plus a
+   table of what makes SMPP hard (throttling, temporary vs permanent errors, timeouts, early and
+   duplicate DLRs, 153/67 concatenated segments, windowing).
+2. **SMPP → this project**: how the HTTP mock carrier mirrors each PDU and error code.
+3. **Requirements → approach** table, a status state diagram and a system flowchart.
+4. **Schema**: every table with the constraint that protects it, and the billing invariant.
+5. **Key code**: atomic charge+enqueue, idempotency, encoding, fair `LATERAL` claim, Redis token
+   bucket, forward-only `transition`, the advisory lock for early DLRs.
+6. **Sending optimizations**, **error handling** (carrier, crash/DLR, API codes, webhooks) and
+   **billing** (prices, when money moves, why it can't go wrong, load-test proof).
+7. A short summary of the work, 11 drawbacks and 10 improvements.
+
+---
+
 ## Requirement → code map
 
 | Requirement | Where |
