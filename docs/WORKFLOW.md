@@ -105,8 +105,8 @@ Smoke test:
 | Carrier answer | What happens |
 |---|---|
 | 200 | Advisory lock on `carrier_id` → `SUBMITTED` → apply any DLR waiting in the inbox |
-| 400 or other 4xx | `FAILED` (only from QUEUED) → refund → webhook outbox |
-| 429, 5xx, timeout, network | Retry with exponential backoff and jitter; after `MAX_ATTEMPTS` → `FAILED` + refund |
+| 400 or other 4xx | `FAILED` (only from QUEUED), charge kept → webhook outbox |
+| 429, 5xx, timeout, network | Retry with exponential backoff and jitter; after `MAX_ATTEMPTS` → `FAILED`, charge kept |
 
 * **Crash safety**: nothing is held in memory that is not also in Postgres. If a worker dies,
   its lease expires. On SIGTERM it hands back the messages it claimed but has not sent.

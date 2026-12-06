@@ -7,7 +7,7 @@ token bucket. A separate process delivers tenant webhooks from an outbox table.
 **Data model.**
 * `tenants`: `balance` with `CHECK (balance >= 0)`, plus `opening_balance`.
 * `messages`: the message row is also the job, with `status`, `attempts`, `next_attempt_at`, and a lease in `locked_until`/`locked_by`. `carrier_id` is `UNIQUE`.
-* `message_events`: append-only history of every status change, attempt, retry, refund and webhook.
+* `message_events`: append-only history of every status change, attempt, retry and webhook.
 * `ledger_entries`: `UNIQUE (message_id, kind)`, so there is at most one CHARGE and one REFUND per message.
 * `idempotency_keys`: primary key `(tenant_id, key)`.
 * `dlr_inbox`: `UNIQUE (carrier_id, status)`.
@@ -24,7 +24,7 @@ Money is BIGINT micro-USD.
 | Claim | `FOR UPDATE SKIP LOCKED` + lease | Workers never claim the same row and never wait on each other. A crash only leaves a lease, which expires. |
 | Submit result / DLR | Both take `pg_advisory_xact_lock(hashtext(carrier_id))` | An early DLR cannot fall into the gap between "message not found" and "carrier_id saved". |
 | Status change | `UPDATE … WHERE status = ANY(<lower ranks>)` on the locked row | Status only moves forward. A late or repeated event is a no-op. |
-| Final state | Same tx writes the event, the refund (FAILED only), the webhook outbox row and `pg_notify` | Nothing is half-done. The UI only hears about committed changes. |
+| Final state | Same tx writes the event, the webhook outbox row and `pg_notify` | Nothing is half-done. The UI only hears about committed changes. |
 
 ## 1. Carrier accepts, then the worker crashes before saving. Can the customer get the SMS twice?
 
@@ -43,14 +43,14 @@ The customer is **never charged twice** in either case: the charge is tied to th
 (`UNIQUE (message_id, kind)`), not to attempts.
 
 The same applies to a **timeout**: we retry with the same id, because dropping an OTP is worse
-than a rare duplicate. When retries run out after a timeout, the message is marked FAILED and
-refunded, but the carrier may still have delivered it. In that case we lose the segment price.
+than a rare duplicate. When retries run out after a timeout, the message is marked FAILED. FAILED
+messages are not refunded, so the charge stands whether or not the carrier delivered it.
 The event history records this as `last: timeout`.
 
 How to reduce the remaining risk:
 * Shorter leases with heartbeats.
 * Treat "timeout then no answer" as `UNKNOWN` and reconcile it from late DLRs or carrier
-  reports, instead of refunding.
+  reports, so the tenant can see whether it was really delivered.
 * Prefer carriers that accept a client reference.
 
 ## 2. At-least-once vs exactly-once
@@ -58,7 +58,7 @@ How to reduce the remaining risk:
 | Part | Guarantee | Enforced by | Proved by |
 |---|---|---|---|
 | Accept + charge + enqueue | Exactly once per idempotency key | PK on `idempotency_keys` + single tx | `test_idempotency_*` (incl. 10 concurrent duplicates) |
-| Charge / refund | Exactly once per message | `UNIQUE (message_id, kind)` + `CHECK (balance >= 0)` | `test_concurrent_sends_never_overdraw…`, load script billing check (0 double charges, balance = opening − ledger) |
+| Charge | Exactly once per message | `UNIQUE (message_id, kind)` + `CHECK (balance >= 0)` | `test_concurrent_sends_never_overdraw…`, load script billing check (0 double charges, balance = opening − ledger) |
 | Submit to carrier | **At least once** | Leases + retries, same `message_id` | `test_crashed_worker_lease_expires…`, `test_timeout_is_retried…` |
 | DLR processing | Effectively exactly once | `UNIQUE (carrier_id, status)` + forward-only status | `test_duplicate_dlr_has_no_effect`, `test_late_conflicting_dlr…` |
 | Tenant webhook | **At least once** | Outbox + retry. Tenants dedupe on `X-Delivery-Id` / `message_id` | Load run: 230/230 delivered despite a 20%-failing sink |

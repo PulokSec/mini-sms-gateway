@@ -100,7 +100,7 @@ SMPP bind.
 | `submit_sm_resp` with `message_id` | `200 {"carrier_id": "c-..."}` | saved in `messages.carrier_id` |
 | `ESME_RTHROTTLED` | `429` | retried |
 | `ESME_RSYSERR` / temporary | `503` | retried |
-| `ESME_RINVDSTADR` | `400 INVALID_DESTINATION` | **never retried**, refunded |
+| `ESME_RINVDSTADR` | `400 INVALID_DESTINATION` | **never retried**, charge kept |
 | no response | client timeout after 3 s (carrier hangs 5 s) | retried with the same `message_id` |
 | `deliver_sm` receipt | `POST /carrier/dlr {carrier_id, status}` signed with HMAC `X-Signature` | `main.py: carrier_dlr` |
 | `stat:DELIVRD / UNDELIV / EXPIRED` | `DELIVRD / UNDELIV / EXPIRED` | `core.DLR_TO_STATUS` |
@@ -132,7 +132,7 @@ So the build order was **money and state first, speed second, UI last.**
 | Idempotency | `(tenant_id, key)` primary key, inserted in the **same transaction** as the charge. Same body replays the stored response; different body returns `422`. |
 | GSM-7 / UCS-2 + segments | Pure function: detect charset, count septets or UTF-16 units, 160/153 or 70/67 split. |
 | Prepaid billing | Conditional debit `UPDATE … WHERE balance >= total`, ledger row per message, `CHECK (balance >= 0)`. |
-| Refund rules | Refund only `FAILED` (carrier never accepted it), at most once per message. |
+| No refunds | The charge taken on accept is final for every outcome, `FAILED` included. |
 | Global 50/s | One token bucket in Redis, shared by every worker process. |
 | Retries | 429 / 5xx / timeout → jittered exponential backoff, same `message_id`, max 6 attempts. 400 → fail now. |
 | Fairness | The claim query takes tenants **in turn**, so an OTP never waits behind 10k campaign rows. |
@@ -152,7 +152,7 @@ stateDiagram-v2
     ACCEPTED --> QUEUED: same transaction
     QUEUED --> QUEUED: 429 / 503 / timeout (retry later)
     QUEUED --> SUBMITTED: carrier returns carrier_id
-    QUEUED --> FAILED: 400, or retries exhausted (refund)
+    QUEUED --> FAILED: 400, or retries exhausted
     SUBMITTED --> DELIVERED: DLR DELIVRD
     SUBMITTED --> UNDELIVERED: DLR UNDELIV
     SUBMITTED --> EXPIRED: DLR EXPIRED
@@ -188,8 +188,8 @@ so there are no floats and no rounding errors.
 | `tenants` | name, hashed API key, `opening_balance`, `balance`, `priority`, `callback_url` | `CHECK (balance >= 0)`: even a buggy query can't overdraw |
 | `prices` | price per segment by country prefix (`+880`, `+971`, `+44`) | prefix format check, price > 0 |
 | `messages` | the message **and** its queue job: `status`, `attempts`, `next_attempt_at`, lease (`locked_until`, `locked_by`), `carrier_id`, `segments`, `price` | `carrier_id UNIQUE`, status `CHECK`, E.164 `CHECK` |
-| `message_events` | append-only history: every status change, attempt, retry, DLR, refund, webhook | append-only by convention |
-| `ledger_entries` | one `CHARGE` (+) and at most one `REFUND` (−) per message | `UNIQUE (message_id, kind)`: a double charge is impossible by construction |
+| `message_events` | append-only history: every status change, attempt, retry, DLR, webhook | append-only by convention |
+| `ledger_entries` | one `CHARGE` per message (the `REFUND` kind exists in the schema but is no longer written) | `UNIQUE (message_id, kind)`: a double charge is impossible by construction |
 | `idempotency_keys` | stored request hash + response per key | `PRIMARY KEY (tenant_id, key)` |
 | `dlr_inbox` | every receipt lands here first; `applied_at` is null until it's matched | `UNIQUE (carrier_id, status)`: a repeated DLR is a no-op |
 | `webhook_deliveries` | the outbox of tenant callbacks with attempts / backoff | `UNIQUE (message_id)`: one final callback per message |
@@ -302,7 +302,7 @@ allowed_from = [s for s, r in RANK.items() if r < RANK[to]]
 ```
 
 If the update matches nothing, the event was late or repeated and is ignored. The same
-transaction writes the history event, the refund (for `FAILED`), the webhook outbox row and a
+transaction writes the history event, the webhook outbox row and a
 `pg_notify`, which Postgres only delivers on commit, so the dashboard never shows a status
 that was rolled back.
 
@@ -351,8 +351,8 @@ submits/s** (limit 50), dispatch done in 224 s, every message final in 241 s.
 | `429`, `500`, `502`, `503`, `504` | retryable | back to the queue with backoff |
 | timeout | retryable | same, **with the same `message_id`** (the carrier may already have it) |
 | connection error | retryable | same |
-| `400` and other 4xx | permanent | → `FAILED` immediately, refunded, never retried |
-| 6th failed attempt | exhausted | → `FAILED`, refunded, `last_error` says why |
+| `400` and other 4xx | permanent | → `FAILED` immediately, never retried, charge kept |
+| 6th failed attempt | exhausted | → `FAILED`, charge kept, `last_error` says why |
 
 Backoff: `min(30 s, 0.5 s × 2^(attempt−1)) × random(0.5–1.0)`, i.e. about 0.5, 1, 2, 4, 8 s.
 The jitter stops thousands of messages that failed in the same second from all retrying in the
@@ -405,10 +405,9 @@ In the load test 230/230 callbacks arrived even though the test endpoint failed 
 
 1. **On accept:** `price = segments × price_per_segment` is charged in the same transaction that
    queues the message. Not enough balance → `402`, nothing queued, nothing charged.
-2. **On `FAILED`:** refunded once. The carrier never accepted it, so the provider wasn't charged
-   either.
-3. **On `UNDELIVERED` / `EXPIRED`:** **not** refunded. The carrier accepted it and bills the
-   provider for it, so the client pays too. (This matches how real SMS providers bill.)
+2. **No refunds, for any outcome.** `DELIVERED`, `UNDELIVERED`, `EXPIRED` and `FAILED` all keep
+   the charge. A message the carrier rejected (400) or that ran out of retries still costs the
+   client the price taken on accept.
 
 **Why it can't go wrong:**
 
@@ -418,12 +417,13 @@ In the load test 230/230 callbacks arrived even though the test endpoint failed 
 | Balance goes negative through a bug | `CHECK (balance >= 0)` in the database |
 | Client retries the HTTP call | idempotency key in the same transaction |
 | Worker retries the carrier submit | the charge is tied to the message, not to attempts |
-| Refund happens twice | `UNIQUE (message_id, kind)` + `ON CONFLICT DO NOTHING` |
+| Money returned by mistake | no refund path in the code; the ledger only gets `CHARGE` rows |
 | Rounding errors | integer micro-USD everywhere |
 | "Where did my money go?" | every change is a ledger row; `GET /v1/ledger` and `GET /v1/balance` |
 
-**Load-test proof:** 10,230 charges, **0 double charges**, 102 refunds (exactly the `FAILED`
-count), and for both tenants `balance == opening − ledger_sum`: **PASS**.
+**Load-test proof:** 10,230 charges, **0 double charges**, and for both tenants
+`balance == opening − ledger_sum`: **PASS**. (That run predates the no-refund rule and still
+shows 102 refunds for the 102 `FAILED` messages; with the current code that number is 0.)
 
 ---
 
@@ -434,7 +434,7 @@ count), and for both tenants `balance == opening − ledger_sum`: **PASS**.
   the limit held. Also a flaky tenant-webhook endpoint for testing callbacks.
 * **Gateway API** (`backend/app/main.py`): send, batch, list, detail with history, balance,
   ledger, webhook setup, DLR intake, and an admin API for the dashboard with live SSE.
-* **Core logic** (`core.py`): charging, refunds, the status machine, DLR matching, outbox.
+* **Core logic** (`core.py`): charging, the status machine, DLR matching, outbox.
 * **Dispatcher** (`worker.py`, runs ×2): fair claim, global rate limit, retries, leases.
 * **Webhook worker** (`webhooks.py`): signed, retried tenant callbacks.
 * **Database** (`migrations/001_schema.sql`): 8 tables whose constraints enforce the money
@@ -445,7 +445,7 @@ count), and for both tenants `balance == opening − ledger_sum`: **PASS**.
   The admin key stays on the server (Next.js proxy).
 * **Tests:** 35 pytest tests covering idempotency (incl. concurrent duplicates), no overdraft
   under concurrency, batch all-or-nothing, validation, tenant isolation, retries, no retry on
-  400, max attempts + single refund, timeout retry, crash recovery, fairness, early/duplicate/
+  400, max attempts with the charge kept, timeout retry, crash recovery, fairness, early/duplicate/
   conflicting DLRs, DLR signatures, encoding and pricing.
 * **Load script** (`scripts/load_test.py`) and its real output, plus `DESIGN.md`, `README.md`,
   a plan and a build log.
@@ -462,8 +462,9 @@ Honest limits of the current design:
    worker crashes (or times out) before saving the answer, the retry sends again. Safe only if
    the carrier dedupes on `message_id`, as the mock does. The client is still never charged
    twice.
-2. **Timeout then FAILED loses money.** If retries run out after timeouts, we refund the client,
-   but the carrier may still have delivered and billed us.
+2. **Clients pay for messages that were never sent.** With no refunds, a message the carrier
+   rejected (400) or that ran out of retries is still charged, although the carrier never billed
+   the provider for it. Tenants may dispute these charges.
 3. **One carrier, one ceiling.** No routing or failover; 50 msg/s is the hard maximum.
 4. **Postgres as the queue** costs ~10–15 writes per message and polls for work. Fine for tens
    to a few hundred msg/s, not for thousands.
@@ -491,7 +492,7 @@ In the order I would do them:
 3. **Smarter fairness:** weighted fair queuing, a reserved share of the bucket for OTP traffic,
    per-tenant rate caps.
 4. **Safer timeouts:** an `UNKNOWN` state after a timeout, reconciled from late DLRs or carrier
-   reports, instead of refunding straight away; lease heartbeats for ~5 s recovery.
+   reports, so tenants can see what really happened; lease heartbeats for ~5 s recovery.
 5. **Higher throughput:** dispatch through Redis Streams or Kafka while Postgres keeps state and
    money; batched result writes; partition `messages` and `message_events` by day; pgbouncer.
 6. **Cheaper reads:** keyset pagination, per-tenant status counters, aggregated live events.

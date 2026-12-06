@@ -242,9 +242,9 @@ const NODES: {
   { x: 950, y: 250, title: "DLR endpoint", sub: "HMAC verified", icon: <IconKey />, label: "DELIVERED", color: STATUS_COLORS.DELIVERED,
     body: "Delivery receipts must carry a valid X-Signature. Anything else gets 401 and changes nothing. Early and duplicate DLRs go through an inbox.",
     fact: "401 on missing / wrong / tampered signature" },
-  { x: 680, y: 250, title: "Finalize", sub: "forward-only · refund", icon: <IconCoins />, label: "DELIVERED", color: STATUS_COLORS.DELIVERED,
-    body: "Status only moves forward, and every change is an event in the message's history. FAILED messages are refunded exactly once (UNIQUE message_id, kind).",
-    fact: "DELIVERED · UNDELIVERED · EXPIRED · FAILED (+refund)" },
+  { x: 680, y: 250, title: "Finalize", sub: "forward-only · charge kept", icon: <IconCoins />, label: "DELIVERED", color: STATUS_COLORS.DELIVERED,
+    body: "Status only moves forward, and every change is an event in the message's history. The charge taken on accept is final for every outcome, FAILED included: there are no refunds.",
+    fact: "DELIVERED · UNDELIVERED · EXPIRED · FAILED" },
   { x: 410, y: 250, title: "Webhook outbox", sub: "signed · retried", icon: <IconWebhook />, label: "WEBHOOK", color: "#06b6d4",
     body: "Final statuses are written to an outbox in the same transaction, then POSTed to the tenant's callback with an HMAC signature and retried on their own.",
     fact: "{message_id, client_ref, status, to, segments, price, final_at}" },
@@ -394,7 +394,7 @@ const SCENARIOS: Scenario[] = [
     { at: 1, kind: "STATUS", text: "ACCEPTED → QUEUED" },
     { at: 2, kind: "RETRY", text: "attempt 1 · 503 · backoff 0.5 s", tone: "warn" },
     { at: 2, kind: "STATUS", text: "attempt 2 · 200 → SUBMITTED" },
-    { at: 3, kind: "DLR", text: "UNDELIV → UNDELIVERED (no refund)", tone: "orange" },
+    { at: 3, kind: "DLR", text: "UNDELIV → UNDELIVERED (charge kept)", tone: "orange" },
     { at: 3, kind: "DLR_DUPLICATE", text: "duplicate DLR ignored" },
   ] },
   { final: "EXPIRED", title: "Validity ran out", events: [
@@ -408,8 +408,7 @@ const SCENARIOS: Scenario[] = [
     { at: 0, kind: "STATUS", text: "∅ → ACCEPTED · charged $0.0035" },
     { at: 1, kind: "STATUS", text: "ACCEPTED → QUEUED" },
     { at: 2, kind: "ATTEMPT", text: "attempt 1 · 400 rejected · not retried", tone: "bad" },
-    { at: 3, kind: "STATUS", text: "QUEUED → FAILED", tone: "bad" },
-    { at: 3, kind: "REFUND", text: "refund −$0.0035 (exactly once)", tone: "ok" },
+    { at: 3, kind: "STATUS", text: "QUEUED → FAILED · charge kept", tone: "bad" },
   ] },
 ];
 const FINALS: Status[] = ["DELIVERED", "UNDELIVERED", "EXPIRED", "FAILED"];
@@ -455,7 +454,6 @@ function Lifecycle() {
                 {FINALS.map((f) => (
                   <div key={f} className={`lp-state ${stage >= 3 && f === sc.final ? "now final" : "todo"}`}>
                     <Pill s={f} />
-                    {f === "FAILED" && <small>+ refund</small>}
                   </div>
                 ))}
               </div>
@@ -587,7 +585,7 @@ function Reliability() {
           <article className="lp-card">
             <div className="lp-card-ico tone-warn"><IconRefresh /></div>
             <h3>Retry with backoff</h3>
-            <p>429, 5xx and timeouts are retried. A 400 is final and gets refunded.</p>
+            <p>429, 5xx and timeouts are retried. A 400 is final and is not retried.</p>
             <ol className="lp-retry">
               {RETRY.map((e, i) => (
                 <li key={i} className={i <= r ? "in" : ""}><span>{e.k}</span><b className={e.tone}>{e.v}</b></li>
@@ -734,7 +732,7 @@ function LoadTest() {
           <Stat run={run} to={47.5} fmt={(v) => `${v.toFixed(1)}/s`} label="average submit rate" sub="10,655 submits including retries" />
           <Stat run={run} to={49} fmt={int} label="peak submits in 1 s" sub="limit 50 · 0 × 429" />
           <Stat run={run} to={307} fmt={(v) => `${Math.round(v)} ms`} label="OTP p50 to SUBMITTED" sub="p95 566 ms during the campaign" />
-          <Stat run={run} to={102} fmt={int} label="FAILED, all refunded" sub="each exactly once" />
+          <Stat run={run} to={102} fmt={int} label="FAILED, never retried" sub="permanent 400s" />
           <Stat run={run} to={0} fmt={() => "PASS"} label="billing check" sub="balance = opening − ledger" />
         </div>
       </div>
@@ -809,7 +807,7 @@ function Api() {
               {[
                 ["POST", "/v1/messages", "send one"], ["POST", "/v1/messages/batch", "≤ 1,000, all-or-nothing"],
                 ["GET", "/v1/messages", "filter by status, date, client_ref"], ["GET", "/v1/messages/{id}", "with full event history"],
-                ["GET", "/v1/balance", "balance + consistency check"], ["GET", "/v1/ledger", "every CHARGE and REFUND"],
+                ["GET", "/v1/balance", "balance + consistency check"], ["GET", "/v1/ledger", "every CHARGE"],
                 ["PUT", "/v1/webhook", "set your signed callback"],
               ].map(([m, p, d]) => (
                 <tr key={p + m}><td><span className={`lp-m ${m}`}>{m}</span></td><td className="mono">{p}</td><td className="muted">{d}</td></tr>

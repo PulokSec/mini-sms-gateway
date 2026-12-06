@@ -40,25 +40,27 @@ async def test_503_and_429_are_retried_then_succeed(client, pool):
     assert await pool.fetchval("SELECT count(*) FROM message_events WHERE message_id=$1 AND kind='RETRY_SCHEDULED'", mid) == 2
 
 
-async def test_400_is_not_retried_and_is_refunded(client, pool):
+async def test_400_is_not_retried_and_is_not_refunded(client, pool):
     mid = await send_one(client)
     handler, calls = scripted(httpx.Response(400, json={"error": "INVALID_DESTINATION"}))
     d = make_dispatcher(pool, handler)
     await run_until_settled(pool, d)
     assert len(calls) == 1
     assert await pool.fetchval("SELECT status FROM messages WHERE id=$1", mid) == "FAILED"
+    price = await pool.fetchval("SELECT price FROM messages WHERE id=$1", mid)
     bal = (await client.get("/v1/balance", headers=ACME)).json()
-    assert bal["balance"] == bal["opening_balance"] and bal["consistent"]
+    assert bal["balance"] == bal["opening_balance"] - price and bal["consistent"]
+    assert await pool.fetchval("SELECT count(*) FROM ledger_entries WHERE kind='REFUND'") == 0
 
 
-async def test_gives_up_after_max_attempts_and_refunds_once(client, pool):
+async def test_gives_up_after_max_attempts_and_keeps_the_charge(client, pool):
     mid = await send_one(client)
     handler, calls = scripted(httpx.Response(503))
     d = make_dispatcher(pool, handler)
     await run_until_settled(pool, d)
     assert len(calls) == 3   # MAX_ATTEMPTS=3 in tests
     assert await pool.fetchval("SELECT status FROM messages WHERE id=$1", mid) == "FAILED"
-    assert await pool.fetchval("SELECT count(*) FROM ledger_entries WHERE kind='REFUND'") == 1
+    assert await pool.fetchval("SELECT count(*) FROM ledger_entries WHERE kind='REFUND'") == 0
     assert (await client.get("/v1/balance", headers=ACME)).json()["consistent"]
 
 

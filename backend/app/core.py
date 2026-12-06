@@ -84,21 +84,6 @@ async def accept_messages(conn: asyncpg.Connection, tenant_id: str, priority: in
     return ids
 
 
-async def refund(conn: asyncpg.Connection, message_id, tenant_id: str, amount: int, reason: str) -> bool:
-    """At most one refund per message (UNIQUE (message_id, kind)). Returns True if refunded."""
-    if amount <= 0:
-        return False
-    ins = await conn.fetchrow(
-        """INSERT INTO ledger_entries (tenant_id, message_id, kind, amount) VALUES ($1,$2,'REFUND',$3)
-           ON CONFLICT (message_id, kind) DO NOTHING RETURNING id""",
-        tenant_id, message_id, -amount)
-    if ins is None:
-        return False
-    await conn.execute("UPDATE tenants SET balance = balance + $2 WHERE id = $1", tenant_id, amount)
-    await add_event(conn, message_id, tenant_id, "REFUND", detail={"amount": amount, "reason": reason})
-    return True
-
-
 # ---------------------------------------------------------------- status machine
 async def transition(conn: asyncpg.Connection, message_id, to: str, *, detail: dict | None = None,
                      carrier_id: str | None = None, allowed_from: list[str] | None = None):
@@ -128,10 +113,7 @@ async def transition(conn: asyncpg.Connection, message_id, to: str, *, detail: d
 
 
 async def on_final(conn: asyncpg.Connection, msg) -> None:
-    if msg["status"] == FAILED:
-        # Failed before the carrier accepted it -> give the money back.
-        # UNDELIVERED / EXPIRED are NOT refunded: the carrier already charged us.
-        await refund(conn, msg["id"], msg["tenant_id"], msg["price"], "failed before carrier acceptance")
+    # No refunds: the charge taken on accept is final for every outcome, FAILED included.
     cb = await conn.fetchval("SELECT callback_url FROM tenants WHERE id = $1", msg["tenant_id"])
     if cb:
         payload = {"message_id": str(msg["id"]), "client_ref": msg["client_ref"], "status": msg["status"],
