@@ -41,8 +41,8 @@ can be watched live in an operations console.
   `422`.
 * **Prepaid billing in integer micro-USD.** The message is charged when it is accepted, in the
   same transaction that queues it. `CHECK (balance >= 0)` means the balance can never go below
-  zero, and every charge is written to a ledger.
-* **No refunds.** The charge taken on accept is final for every outcome, `FAILED` included.
+  zero, and every charge and refund is written to a ledger.
+* **Refund once.** `FAILED` messages are refunded exactly once (`UNIQUE (message_id, kind)`).
 * **GSM-7 and UCS-2.** Extension characters count as 2. Bangla and emoji switch the message to
   UCS-2. Segment count and price are computed per destination prefix, and unpriced destinations
   are rejected.
@@ -281,7 +281,7 @@ All `/v1` calls need `X-API-Key`. Every error has the same shape:
 | GET | `/v1/messages` | Filters: `status`, `from`, `to` (ISO dates), `client_ref`, `limit`, `offset` |
 | GET | `/v1/messages/{id}` | Includes `events` (full history). Another tenant's message returns **404**. |
 | GET | `/v1/balance` | `balance`, `opening_balance`, `ledger_sum`, `consistent` |
-| GET | `/v1/ledger` | Every CHARGE (+) |
+| GET | `/v1/ledger` | Every CHARGE (+) and REFUND (−) |
 | PUT | `/v1/webhook` | `{url}`: set the callback for final statuses |
 | POST | `/carrier/dlr` | Called by the carrier. A missing or wrong `X-Signature` returns **401** and changes nothing. |
 
@@ -333,7 +333,7 @@ GitHub theme is dark.
 |---|---|---|
 | Overview | `/dashboard` | Live throughput vs the 50/s limit, carrier counters, tenant balances with the ledger check, recent messages |
 | Messages | `/dashboard/messages` | Filters (tenant, status, date range), paging, live updates |
-| Message detail | `/dashboard/messages/{id}` | Every status change, attempt, DLR and webhook, with its payload |
+| Message detail | `/dashboard/messages/{id}` | Every status change, attempt, DLR, refund and webhook, with its payload |
 | Analytics | `/dashboard/analytics` | Status over time (count or share), delivery vs failure rate, status mix, latency, attempts, per-tenant outcome and spend, top errors |
 | Send | `/dashboard/send` | Encoding, segments and price as you type, through the real send path |
 | Load test | `/dashboard/load-test` | Runs the load-test scenario from the browser with live progress and a PASS/FAIL report |
@@ -351,7 +351,7 @@ second. The console has light and dark themes, plus loading, empty and error sta
 | Idempotency: same request twice = one message and one charge | `test_idempotency_same_request_twice…`, `…concurrent_duplicates…`, `…different_body_is_an_error` |
 | DLR before submit response; duplicate DLR | `test_dlr_before_submit_response…`, `test_duplicate_dlr_has_no_effect`, `test_late_conflicting_dlr_never_moves_status_back` |
 | Concurrent sends never overdraw | `test_concurrent_sends_never_overdraw_the_balance` (40 parallel for 10 messages' worth), `test_batch_is_all_or_nothing…` |
-| 429/503 retried, 400 not | `test_503_and_429_are_retried…`, `test_400_is_not_retried_and_is_not_refunded`, `test_gives_up_after_max_attempts…`, `test_timeout_is_retried…` |
+| 429/503 retried, 400 not | `test_503_and_429_are_retried…`, `test_400_is_not_retried_and_is_refunded`, `test_gives_up_after_max_attempts…`, `test_timeout_is_retried…` |
 | Bad or missing DLR signature → 401, nothing changes | `test_dlr_with_missing_or_wrong_signature…` (missing, wrong key, tampered body, empty) |
 | Tenant isolation | `test_tenant_cannot_read_another_tenants_message` |
 | Console endpoints | load test: admin key required, parameter limits, one run at a time · throughput · analytics per tenant and range |
@@ -385,9 +385,8 @@ billing check: PASS
 
 How to read the report:
 * **Rate.** The carrier never saw more than 49 submits in one second and returned no 429s.
-* **Failures.** All 102 FAILED messages are the carrier's permanent 400s. None were retried.
-  This run predates the no-refund rule, so it still shows one refund per FAILED message; today
-  FAILED messages keep their charge and `refunds` would be 0.
+* **Failures and refunds.** All 102 FAILED messages are the carrier's permanent 400s. None were
+  retried, and each was refunded exactly once.
 * **Timeouts.** All 102 timeouts were retried with the same `message_id`, and the idempotent
   mock deduped them.
 * **OTP latency.** The 4 s max is an OTP whose first attempt hit the simulated timeout. n=229 of
@@ -401,7 +400,7 @@ How to read the report:
 backend/
   app/
     main.py          API: /v1 tenant API, /carrier/dlr, /admin console API, SSE
-    core.py          charge, transition (forward-only), DLR inbox, webhook outbox
+    core.py          charge, transition (forward-only), refund, DLR inbox, webhook outbox
     worker.py        dispatcher: claim (fair, SKIP LOCKED), rate limit, submit, retry
     limiter.py       global token bucket (Lua on Valkey/Redis)
     encoding.py      GSM-7 / UCS-2 detection and segment counting

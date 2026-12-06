@@ -53,7 +53,7 @@ async def test_late_conflicting_dlr_never_moves_status_back(client, pool):
         assert (await client.post("/carrier/dlr", content=raw, headers=h)).status_code == 200
     status, history = await statuses(client, mid)
     assert status == "DELIVERED" and history.count("UNDELIVERED") == 0
-    # No outcome is refunded
+    # UNDELIVERED/EXPIRED are not refunded, and neither is DELIVERED
     assert await pool.fetchval("SELECT count(*) FROM ledger_entries WHERE kind='REFUND'") == 0
 
 

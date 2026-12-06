@@ -1187,26 +1187,6 @@ Wrote `docs/PROJECT-WALKTHROUGH.md` (linked from the README's Further reading):
 
 ---
 
-### Pulok
-
-Don't refund if a message fails.
-
-### Claude
-
-Removed refunds entirely: the charge taken on accept is now final for every outcome, `FAILED`
-included.
-
-* `core.py`: deleted `refund()` and the refund call in `on_final`. The `REFUND` ledger kind stays
-  in the schema but is no longer written.
-* Tests: `test_400_is_not_retried_and_is_not_refunded` and
-  `test_gives_up_after_max_attempts_and_keeps_the_charge` now assert the balance stays debited
-  and there are no `REFUND` rows. 40/40 pass (`docker compose run --rm --build tests`).
-* Docs and landing page updated (README, DESIGN.md, WORKFLOW.md, PROJECT-WALKTHROUGH.md). The
-  saved load-test output predates the change and still shows refunds; that is noted. The new
-  drawback is listed: clients pay for messages the carrier rejected or never received.
-
----
-
 ## Requirement → code map
 
 | Requirement | Where |
@@ -1218,7 +1198,7 @@ included.
 | Idempotency-Key (same body replays, different body → 422) | `main.py: send` + `idempotency_keys` PK |
 | GSM-7/UCS-2, extension = 2, segments, price, unpriced → reject | `encoding.py`, `validation.py: find_price` |
 | Charge on accept, never below zero, ledger | `core.accept_messages`, `CHECK (balance >= 0)`, `ledger_entries` |
-| No refunds (charge on accept is final) | `core.on_final` |
+| Refund FAILED only, once | `core.on_final`, `core.refund`, `UNIQUE (message_id, kind)` |
 | Global 50/s | `limiter.py` (48/s + burst 2) |
 | Retry 429/503/timeout with backoff, not 400, max attempts | `worker.py: RETRYABLE`, `backoff`, `on_retryable`, `on_failed` |
 | Fairness | `worker.py: CLAIM_SQL`, `CLAIM_BATCH = 8` |
