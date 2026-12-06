@@ -1187,6 +1187,27 @@ Wrote `docs/PROJECT-WALKTHROUGH.md` (linked from the README's Further reading):
 
 ---
 
+### Pulok
+
+Don't refund if a message fails.
+
+### Claude
+
+Removed refunds (FAILED kept its charge), updated tests and docs, 40/40 passing, committed as
+`dccc014`. Flagged that the brief lists "refund FAILED only, once" as a requirement.
+
+### Pulok
+
+Revert the current changes.
+
+### Claude
+
+Reverted with `git revert dccc014`, so FAILED messages are refunded exactly once again, as the
+brief requires. Code, tests, docs and landing page are back to the previous state; 40/40 tests
+pass.
+
+---
+
 ## Requirement → code map
 
 | Requirement | Where |
