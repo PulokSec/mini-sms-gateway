@@ -1208,6 +1208,20 @@ pass.
 
 ---
 
+### Pulok
+
+Host the SMS gateway on Render (dashboard open in the browser).
+
+### Claude
+
+Added `render.yaml` (free Postgres, Key Value, API/carrier/dashboard Docker web services, workers
+inside the API process) and deployed it as a Blueprint. Fixed two problems along the way: Render
+ran the quoted `dockerCommand` as one word, so the Dockerfiles now read `$PORT` and the API can
+migrate on start; and the API got a suffixed URL and missed the prompted env vars, so the service
+URLs were set by hand. End-to-end check passed: send → carrier → DLR → webhook.
+
+---
+
 ## Requirement → code map
 
 | Requirement | Where |
