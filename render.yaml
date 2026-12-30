@@ -1,0 +1,74 @@
+# Render Blueprint — free-tier demo deployment.
+# Render free tier has no background workers, so the dispatcher + webhook loop run inside the
+# API process (RUN_WORKERS_IN_API=1). Free web services sleep after 15 min idle (~1 min cold
+# start) and the free Postgres expires after 30 days.
+#
+# Free instances cannot *receive* private-network traffic, so services talk over their public
+# onrender.com URLs. Those three URL vars are `sync: false`: fill them in on first deploy.
+
+services:
+  - type: web
+    name: sms-gateway-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    dockerCommand: sh -c "python -m app.migrate && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /healthz
+    envVars:
+      - key: RUN_WORKERS_IN_API
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase: { name: sms-gateway-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: sms-gateway-redis, property: connectionString }
+      - key: DLR_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: ACME_API_KEY
+        generateValue: true
+      - key: SHOPFAST_API_KEY
+        generateValue: true
+      - key: CARRIER_URL          # https://<carrier>.onrender.com
+        sync: false
+      - key: ACME_CALLBACK_URL    # https://<carrier>.onrender.com/tenant-webhook
+        sync: false
+
+  - type: web
+    name: sms-gateway-carrier
+    runtime: docker
+    plan: free
+    dockerfilePath: ./carrier/Dockerfile
+    dockerContext: ./carrier
+    dockerCommand: sh -c "uvicorn main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: DLR_SECRET
+        fromService: { type: web, name: sms-gateway-api, envVarKey: DLR_SECRET }
+      - key: GATEWAY_URL          # https://<api>.onrender.com
+        sync: false
+
+  - type: web
+    name: sms-gateway-dashboard
+    runtime: docker
+    plan: free
+    dockerfilePath: ./dashboard/Dockerfile
+    dockerContext: ./dashboard
+    envVars:
+      - key: ADMIN_KEY
+        fromService: { type: web, name: sms-gateway-api, envVarKey: ADMIN_KEY }
+      - key: API_URL              # https://<api>.onrender.com
+        sync: false
+
+  - type: keyvalue
+    name: sms-gateway-redis
+    plan: free
+    ipAllowList: []               # internal connections only
+
+databases:
+  - name: sms-gateway-db
+    plan: free
+    databaseName: sms
+    user: sms
